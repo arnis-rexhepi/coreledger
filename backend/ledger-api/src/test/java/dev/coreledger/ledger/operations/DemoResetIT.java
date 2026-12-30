@@ -11,6 +11,7 @@ import dev.coreledger.ledger.user.Role;
 import dev.coreledger.ledger.user.UserRepository;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -77,7 +78,8 @@ class DemoResetIT {
         var visitor = fixtures.customer("Overnight Visitor");
 
         // Two days later the 03:00 runs were missed, so waking up catches up once.
-        Instant twoDaysLater = clock.instant().plus(Duration.ofDays(2));
+        // PostgreSQL keeps microseconds, so compare at that precision (Linux clocks have nanoseconds).
+        Instant twoDaysLater = clock.instant().plus(Duration.ofDays(2)).truncatedTo(ChronoUnit.MICROS);
         assertThat(clock.runAt(twoDaysLater, reset::catchUpIfMissed)).isTrue();
         assertThat(users.findById(visitor.id())).isEmpty();
         assertThat(reset.lastResetAt()).contains(twoDaysLater);
