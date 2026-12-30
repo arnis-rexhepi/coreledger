@@ -53,6 +53,7 @@ jobs:
         with:
           name: openapi
           path: backend/ledger-api/build/openapi/openapi.json
+          if-no-files-found: error
 
   web:
     name: Web (lint, types, tests, build)

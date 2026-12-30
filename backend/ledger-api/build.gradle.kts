@@ -42,3 +42,10 @@ tasks.bootJar {
 tasks.jar {
     enabled = false
 }
+
+// OpenApiExportIT writes the API description here. Declaring the folder as a test output
+// means a test run restored from the build cache brings the file back too, so CI always
+// has it for the API types check.
+tasks.test {
+    outputs.dir(layout.buildDirectory.dir("openapi"))
+}
