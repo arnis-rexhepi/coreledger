@@ -1,0 +1,133 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Design tokens. A quiet, paper-like palette: near-black ink on warm off-white, one deep green
+ * for the brand and for money coming in. Status colours are used sparingly.
+ *
+ * Each token holds its light and its dark value. The browser picks one from `color-scheme`:
+ * the visitor's system setting by default, or the choice saved in the theme cookie (the root
+ * layout then adds a "light" or "dark" class to <html>).
+ */
+:root {
+  color-scheme: light dark;
+
+  --canvas: light-dark(#f6f7f4, #0d1211);
+  --surface: light-dark(#ffffff, #141a19);
+  --surface-sunken: light-dark(#f1f2ee, #1a2120);
+  --ink: light-dark(#151b1a, #e6ebe9);
+  --ink-soft: light-dark(#3d4543, #bcc4c1);
+  --muted: light-dark(#6b7270, #8b9591);
+  --faint: light-dark(#9aa09d, #5f6966);
+  --rule: light-dark(#e3e5e1, #242c2a);
+  --rule-strong: light-dark(#cfd3cd, #333c39);
+
+  /* On dark backgrounds the brand green is lighter, with dark text on it, so it stays readable. */
+  --brand: light-dark(#0f5f4c, #52b896);
+  --brand-strong: light-dark(#0a4a3b, #6fcaa9);
+  --brand-soft: light-dark(#e7f0ec, #15302a);
+  --brand-ink: light-dark(#ffffff, #062019);
+
+  --credit: light-dark(#13704f, #5fc49e);
+  --danger: light-dark(#b42318, #f07a6c);
+  --danger-soft: light-dark(#fdf0ee, #351816);
+  --warning: light-dark(#9a5b00, #e2a54a);
+  --warning-soft: light-dark(#fdf5e6, #30250f);
+  --info: light-dark(#24527a, #84b4de);
+  --info-soft: light-dark(#eef3f8, #15223a);
+
+  /* Always dark, whatever the theme: the staff console and the sign-in brand panel. */
+  --night: #111816;
+  --night-deep: #0c1110;
+  --mint: #7fc8ad;
+
+  --ring: color-mix(in oklab, var(--brand) 45%, transparent);
+  --shadow-color: light-dark(rgb(21 27 26 / 0.25), rgb(0 0 0 / 0.6));
+}
+
+:root.light {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-credit: var(--credit);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-ring: var(--ring);
+  --color-night: var(--night);
+  --color-night-deep: var(--night-deep);
+  --color-mint: var(--mint);
+
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --shadow-card: 0 1px 0 light-dark(rgb(21 27 26 / 0.04), rgb(0 0 0 / 0.3));
+  --shadow-pop: 0 12px 32px -12px var(--shadow-color), 0 2px 6px -2px rgb(21 27 26 / 0.08);
+}
+
+@layer base {
+  * {
+    border-color: var(--rule);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 18%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Amounts line up digit by digit in tables. */
+  .figures {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings:
+      "tnum" 1,
+      "lnum" 1;
+  }
+}

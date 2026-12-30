@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: notification-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/coreledger}
+    username: ${DATABASE_USERNAME:coreledger}
+    password: ${DATABASE_PASSWORD:coreledger}
+    hikari:
+      maximum-pool-size: 5
+      # Every connection works in this service's own schema.
+      schema: notification
+  flyway:
+    # Own schema and own migration history, so this service never touches the ledger's tables.
+    schemas: notification
+    default-schema: notification
+    table: flyway_schema_history
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
+    consumer:
+      group-id: notification-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      isolation-level: read-committed
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      # Off where there is no broker; the ledger then posts events to /internal/events instead.
+      auto-startup: ${EVENTS_KAFKA_ENABLED:true}
+
+coreledger:
+  # Set APP_ENV=production on the live server. The service then refuses to start with missing or example secrets.
+  run-mode: ${APP_ENV:local}
+  # Customers' access tokens are signed by the ledger API; its public keys are read from here.
+  ledger-jwks-uri: ${LEDGER_JWKS_URI:http://localhost:8080/.well-known/jwks.json}
+  jwt-issuer: ${JWT_ISSUER:coreledger}
+  # Shared with the ledger API for events sent over HTTP. Empty turns the HTTP endpoint off.
+  events-http-secret: ${EVENTS_HTTP_SECRET:}
+
+server:
+  port: ${PORT:8081}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    org.apache.kafka: WARN

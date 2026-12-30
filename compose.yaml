@@ -1,0 +1,129 @@
+# Local stack. `docker compose up -d postgres redpanda` starts only the infrastructure
+# (for running the apps from your IDE); `docker compose up --build` starts everything.
+name: coreledger
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: coreledger
+      POSTGRES_USER: coreledger
+      POSTGRES_PASSWORD: coreledger
+    ports:
+      # Change POSTGRES_PORT if 5432 is already taken on your machine.
+      # 127.0.0.1 keeps every port reachable from this computer only, not from the local network.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coreledger -d coreledger"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redpanda:
+    image: redpandadata/redpanda:v26.1.22
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=512M
+      # Two listeners: one for containers on the compose network, one for apps on your machine.
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:${KAFKA_PORT:-19092}
+    ports:
+      - "127.0.0.1:${KAFKA_PORT:-19092}:19092"
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+      - ./config/redpanda-bootstrap.yaml:/etc/redpanda/.bootstrap.yaml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ledger-api:
+    build:
+      context: ./backend
+      dockerfile: ledger-api/Dockerfile
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/coreledger
+      DATABASE_USERNAME: coreledger
+      DATABASE_PASSWORD: coreledger
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+      EVENTS_TRANSPORT: KAFKA
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      # Lets the API trust the visitor IP that the web app passes on.
+      API_PROXY_SECRET: ${API_PROXY_SECRET:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DEMO_DATA: ${DEMO_DATA:-true}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      DEMO_STAFF_EMAIL: ${DEMO_STAFF_EMAIL:-riley.morgan@example.com}
+      DEMO_STAFF_TOTP_SECRET: ${DEMO_STAFF_TOTP_SECRET:-}
+      DEMO_RESET_ENABLED: ${DEMO_RESET_ENABLED:-false}
+      WELCOME_AMOUNT: ${WELCOME_AMOUNT:-1000}
+      # Card top-ups: off until a Stripe test key is set in .env. Stripe sends customers back to the web app.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:${WEB_PORT:-3000}}
+      CARD_TOP_UP_MAX: ${CARD_TOP_UP_MAX:-1000}
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf \"GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+
+  notification-service:
+    build:
+      context: ./backend
+      dockerfile: notification-service/Dockerfile
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/coreledger
+      DATABASE_USERNAME: coreledger
+      DATABASE_PASSWORD: coreledger
+      KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+      # Checks the sign-in tokens of inbox requests against the ledger API's public keys.
+      LEDGER_JWKS_URI: http://ledger-api:8080/.well-known/jwks.json
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redpanda:
+        condition: service_healthy
+      ledger-api:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+    environment:
+      API_URL: http://ledger-api:8080
+      NOTIFICATIONS_URL: http://notification-service:8081
+      API_DOCS_URL: http://localhost:${API_PORT:-8080}/swagger-ui.html
+      API_PROXY_SECRET: ${API_PROXY_SECRET:-}
+      SESSION_COOKIE_SECURE: "false"
+      # The live demo buttons. Leave the emails empty to switch the demo off.
+      DEMO_CUSTOMER_EMAIL: ${DEMO_CUSTOMER_EMAIL:-}
+      DEMO_CUSTOMER_PASSWORD: ${DEMO_PASSWORD:-}
+      DEMO_STAFF_EMAIL: ${DEMO_STAFF_EMAIL:-riley.morgan@example.com}
+      DEMO_STAFF_PASSWORD: ${DEMO_PASSWORD:-}
+      DEMO_STAFF_TOTP_SECRET: ${DEMO_STAFF_TOTP_SECRET:-}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      ledger-api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redpanda-data:

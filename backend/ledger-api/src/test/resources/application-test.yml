@@ -1,0 +1,18 @@
+coreledger:
+  scheduling:
+    enabled: false
+  events:
+    transport: LOG
+  bootstrap:
+    demo-data: false
+  # Tests send many requests in a burst; RateLimitIT switches limits back on for itself.
+  rate-limits:
+    enabled: false
+spring:
+  kafka:
+    bootstrap-servers: localhost:1
+logging:
+  level:
+    dev.coreledger: INFO
+    org.testcontainers: WARN
+    com.github.dockerjava: WARN

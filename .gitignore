@@ -1,0 +1,16 @@
+# Secrets: only the example file is shared.
+.env
+.env.*
+!.env.example
+
+# Notes kept on the owner's machine only.
+CLAUDE.md
+SPEC.md
+PROGRESS.md
+.claude/
+
+# Editors and operating systems.
+.DS_Store
+.idea/
+.vscode/
+*.log

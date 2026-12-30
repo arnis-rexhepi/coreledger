@@ -1,0 +1,102 @@
+# Defaults are for running locally against `docker compose up postgres redpanda`.
+# Every value that differs per environment can be set with the environment variable shown.
+spring:
+  application:
+    name: ledger-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/coreledger}
+    username: ${DATABASE_USERNAME:coreledger}
+    password: ${DATABASE_PASSWORD:coreledger}
+    hikari:
+      maximum-pool-size: ${DATABASE_POOL_SIZE:20}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 10000
+        request.timeout.ms: 10000
+        delivery.timeout.ms: 20000
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  # Proxy headers are handled by WebFilterConfig, which only trusts the client IP from our own web app.
+  forward-headers-strategy: none
+  error:
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
+  api-docs:
+    path: /v3/api-docs
+  model-converters:
+    # Turns JSpecify @Nullable on DTO fields into "nullable" in the API document.
+    java-nullable-property-customizer:
+      enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+coreledger:
+  # Set APP_ENV=production on the live server. The API then refuses to start with missing or example secrets.
+  run-mode: ${APP_ENV:local}
+  bank-zone: ${BANK_ZONE:UTC}
+  events:
+    transport: ${EVENTS_TRANSPORT:KAFKA}
+    http-url: ${EVENTS_HTTP_URL:}
+    http-secret: ${EVENTS_HTTP_SECRET:}
+  security:
+    jwt-private-key: ${JWT_PRIVATE_KEY:}
+    data-encryption-key: ${DATA_ENCRYPTION_KEY:}
+    proxy-secret: ${API_PROXY_SECRET:}
+  welcome:
+    amount: ${WELCOME_AMOUNT:1000}
+  public-web-url: ${PUBLIC_WEB_URL:http://localhost:3000}
+  card-top-ups:
+    stripe-secret-key: ${STRIPE_SECRET_KEY:}
+    stripe-webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    max-amount: ${CARD_TOP_UP_MAX:1000}
+  rate-limits:
+    enabled: ${RATE_LIMITS_ENABLED:true}
+  demo:
+    reset-enabled: ${DEMO_RESET_ENABLED:false}
+    reset-cron: ${DEMO_RESET_CRON:0 0 3 * * *}
+  bootstrap:
+    admin-email: ${ADMIN_EMAIL:}
+    admin-password: ${ADMIN_PASSWORD:}
+    demo-data: ${DEMO_DATA:false}
+    demo-password: ${DEMO_PASSWORD:}
+    demo-staff-email: ${DEMO_STAFF_EMAIL:riley.morgan@example.com}
+    demo-staff-totp-secret: ${DEMO_STAFF_TOTP_SECRET:}
+
+logging:
+  level:
+    org.apache.kafka: WARN

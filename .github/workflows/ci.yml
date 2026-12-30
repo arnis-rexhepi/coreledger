@@ -1,0 +1,125 @@
+# Checks every push and pull request: formatting, lint, types, tests and builds for both apps.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Keep the Next.js build from sending anonymous usage statistics.
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  backend:
+    name: Backend (format, compile, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # spotlessCheck, compile with warnings as errors, unit tests and the Testcontainers
+      # integration tests (real PostgreSQL and Redpanda in Docker, which the runner provides).
+      - name: Build and test
+        run: ./gradlew build
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-reports
+          path: backend/*/build/reports/tests/
+
+      # The OpenAPI spec is written by OpenApiExportIT during the build. The web app's
+      # TypeScript types come from it, so it is handed to the contract check below.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openapi
+          path: backend/ledger-api/build/openapi/openapi.json
+
+  web:
+    name: Web (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  api-contract:
+    name: API types match the backend
+    needs: [backend, web]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: openapi
+          path: backend/ledger-api/build/openapi
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      # Regenerates the types and fails if they differ from the committed file, so a backend
+      # change can't silently break the frontend.
+      - name: Regenerate API types
+        run: pnpm api:types
+      - name: Check for differences
+        run: git diff --exit-code -- src/lib/api/schema.d.ts
+
+  docker:
+    name: Docker images build
+    needs: [backend, web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build all images
+        run: docker compose build
