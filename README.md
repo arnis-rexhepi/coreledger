@@ -1,8 +1,5 @@
 # CoreLedger
 
-[![CI](https://github.com/arnis-rexhepi/coreledger/actions/workflows/ci.yml/badge.svg)](https://github.com/arnis-rexhepi/coreledger/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-
 **The core of a digital bank, built the way real ledgers are built.** Customers hold accounts in several currencies, send money to each other, exchange currencies, top up by card and download statements. Bank staff work in a separate, two-factor-protected console where they review payments held by fraud rules and read a complete audit trail.
 
 Every movement of money is recorded with **double-entry bookkeeping**, and the system is built so it can never lose money, never apply a payment twice and never show a wrong balance, even with many payments happening at once.
@@ -283,7 +280,3 @@ compose.yaml              the whole stack in Docker
 - [Design decisions](docs/decisions.md): each important choice, why it was made and what it costs
 - [Security](docs/security.md): how accounts, sessions, staff access and the public demo are protected
 - [Deploying](docs/deploying.md): a free live setup, step by step
-
-## License
-
-[MIT](LICENSE)
