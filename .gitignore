@@ -3,10 +3,8 @@
 .env.*
 !.env.example
 
-# Notes kept on the owner's machine only.
+# Notes for the AI assistant, kept on the owner's machine only.
 CLAUDE.md
-SPEC.md
-PROGRESS.md
 .claude/
 
 # Editors and operating systems.

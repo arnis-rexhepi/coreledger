@@ -7,7 +7,8 @@
 
 Every movement of money is recorded with **double-entry bookkeeping**, and the system is built so it can never lose money, never apply a payment twice and never show a wrong balance, even with many payments happening at once.
 
-> **Live demo:** coming soon. All money in CoreLedger is simulated, and card payments run in Stripe's test mode only.
+> **Live demo: [coreledger.vercel.app](https://coreledger.vercel.app)**. All money in CoreLedger is simulated, and card payments run in Stripe's test mode only.
+> It runs on free servers that sleep when nobody is using them, so the first visit after a quiet spell can take about a minute to wake up.
 
 ![Public website](docs/screenshots/landing.jpg)
 

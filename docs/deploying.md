@@ -59,6 +59,8 @@ Create a **Web Service** from the GitHub repository with these settings:
 | Health check path | `/actuator/health/readiness` |
 | Instance type | Free, in the same region as the database |
 
+Render may preselect a paid instance type, so check that **Free** is chosen before you deploy.
+
 Environment variables:
 
 | Setting | Value |
@@ -77,6 +79,7 @@ Environment variables:
 | `PUBLIC_WEB_URL` | `https://<web app address>` (fill in after step 5) |
 | `STRIPE_SECRET_KEY` | your Stripe **test** secret key, `sk_test_…` (step 6) |
 | `STRIPE_WEBHOOK_SECRET` | from step 6 |
+| `JAVA_TOOL_OPTIONS` | `-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError` (keeps Java within the free plan's 512 MB) |
 
 Render sets `PORT` itself, and the API listens on it.
 
@@ -100,6 +103,7 @@ Environment variables:
 | `EVENTS_KAFKA_ENABLED` | `false` |
 | `EVENTS_HTTP_SECRET` | the same value as the API |
 | `LEDGER_JWKS_URI` | `https://<API address>/.well-known/jwks.json` |
+| `JAVA_TOOL_OPTIONS` | the same value as the API |
 
 Then go back to the API and set `EVENTS_HTTP_URL` to this service's address.
 
@@ -131,6 +135,7 @@ After the first deploy, set the API's `PUBLIC_WEB_URL` to the web app's address.
 3. **Developers → Webhooks → Add endpoint:**
    - URL: `https://<API address>/api/v1/webhooks/stripe`
    - Event: `checkout.session.completed`
+   - Payload style: **Snapshot**, with the API version that matches the `stripe-java` version in `backend/gradle/libs.versions.toml` (listed in that release's notes). The API can't read events sent in another version.
 4. Copy the endpoint's **signing secret** (`whsec_…`) into the API's `STRIPE_WEBHOOK_SECRET`.
 
 The webhook lets Stripe confirm a payment even if the customer closes the tab before coming back.
