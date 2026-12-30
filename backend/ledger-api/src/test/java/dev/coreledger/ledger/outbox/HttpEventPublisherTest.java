@@ -16,7 +16,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
-import org.springframework.web.client.RestClient;
 
 /** Events sent over HTTP carry their id, type and the shared secret, and failures are reported. */
 class HttpEventPublisherTest {
@@ -69,7 +68,7 @@ class HttpEventPublisherTest {
                         "coreledger.events.http-url", url,
                         "coreledger.events.http-secret", "s3cret")))
                 .bindOrCreate("coreledger", CoreLedgerProperties.class);
-        return new HttpEventPublisher(properties, RestClient.builder());
+        return new HttpEventPublisher(properties);
     }
 
     private static OutboxEvent event() {

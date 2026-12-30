@@ -24,15 +24,19 @@ public class HttpEventPublisher implements EventPublisher {
     private final RestClient client;
     private final String secret;
 
-    public HttpEventPublisher(CoreLedgerProperties properties, RestClient.Builder builder) {
+    public HttpEventPublisher(CoreLedgerProperties properties) {
         CoreLedgerProperties.Events events = properties.events();
         if (events.httpUrl().isBlank() || events.httpSecret().isBlank()) {
             throw new IllegalStateException("EVENTS_HTTP_URL and EVENTS_HTTP_SECRET are required for HTTP events");
         }
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory();
         requestFactory.setReadTimeout(Duration.ofSeconds(10));
-        this.client =
-                builder.baseUrl(events.httpUrl()).requestFactory(requestFactory).build();
+        // Built here rather than injected: Spring Boot only provides a RestClient.Builder when its
+        // separate rest-client module is on the classpath, and this one client needs nothing from it.
+        this.client = RestClient.builder()
+                .baseUrl(events.httpUrl())
+                .requestFactory(requestFactory)
+                .build();
         this.secret = events.httpSecret();
     }
 
