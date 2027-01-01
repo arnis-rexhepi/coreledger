@@ -84,7 +84,7 @@ public class TransactionService {
         String fingerprint =
                 IdempotencyService.fingerprint("DEPOSIT", command.accountId(), command.amount(), command.description());
         return idempotency.execute(actor.id(), command.idempotencyKey(), fingerprint, () -> {
-            Account account = findAccessible(actor, command.accountId());
+            Account account = findOwned(actor, command.accountId());
             Money amount = Money.parsePositive(command.amount(), Currency.getInstance(account.getCurrency()));
             Account cash = systemAccount(SystemRole.CASH, account.getCurrency());
 
@@ -181,7 +181,7 @@ public class TransactionService {
         String fingerprint = IdempotencyService.fingerprint(
                 "WITHDRAWAL", command.accountId(), command.amount(), command.description());
         return idempotency.execute(actor.id(), command.idempotencyKey(), fingerprint, () -> {
-            Account account = findAccessible(actor, command.accountId());
+            Account account = findOwned(actor, command.accountId());
             Money amount = Money.parsePositive(command.amount(), Currency.getInstance(account.getCurrency()));
             Account cash = systemAccount(SystemRole.CASH, account.getCurrency());
 
@@ -346,17 +346,8 @@ public class TransactionService {
         return locked;
     }
 
-    private Account findAccessible(AuthenticatedUser actor, UUID accountId) {
-        Account account = accounts.findById(accountId)
-                .filter(a -> a.getKind() == AccountKind.CUSTOMER)
-                .orElseThrow(() -> ApiException.notFound("Account"));
-        if (!actor.isStaff() && !account.isOwnedBy(actor.id())) {
-            // Same answer as "doesn't exist", so customers can't probe for other people's accounts.
-            throw ApiException.notFound("Account");
-        }
-        return account;
-    }
-
+    // Only the owner may move money in or out, staff included. Other people get the same answer as
+    // "doesn't exist", so nobody can probe for accounts that aren't theirs.
     private Account findOwned(AuthenticatedUser actor, UUID accountId) {
         return accounts.findById(accountId)
                 .filter(account -> account.isOwnedBy(actor.id()))

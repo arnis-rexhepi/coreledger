@@ -2,10 +2,12 @@ package dev.coreledger.ledger.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.coreledger.ledger.account.AccountDto;
+import dev.coreledger.ledger.account.AccountRepository;
 import dev.coreledger.ledger.config.BankClock;
 import dev.coreledger.ledger.security.AuthenticatedUser;
 import dev.coreledger.ledger.support.Fixtures;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -55,6 +58,9 @@ class DemoStaffPrivacyIT {
 
     @Autowired
     BankClock clock;
+
+    @Autowired
+    AccountRepository accounts;
 
     // A surname no other test uses, so searches only find this test's customer.
     private final String surname = "Privacytest" + UUID.randomUUID().toString().substring(0, 8);
@@ -157,6 +163,26 @@ class DemoStaffPrivacyIT {
                 .param("actorId", maria.id().toString())
                 .header("Authorization", admin)));
         assertThat(full.get("items").get(0).get("actorEmail").asString()).isEqualTo(maria.email());
+    }
+
+    @Test
+    void staffCannotAddOrTakeMoneyFromCustomersAccounts() throws Exception {
+        long before = accounts.findById(mariaAccount.id()).orElseThrow().getBalanceMinor();
+        String body = "{\"accountId\":\"" + mariaAccount.id() + "\",\"amount\":\"100.00\"}";
+
+        for (String staff : List.of(demoStaff, admin)) {
+            for (String path : List.of("/api/v1/deposits", "/api/v1/withdrawals")) {
+                mvc.perform(post(path)
+                                .header("Authorization", staff)
+                                .header("Idempotency-Key", UUID.randomUUID().toString())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
+                        .andExpect(status().isNotFound());
+            }
+        }
+
+        assertThat(accounts.findById(mariaAccount.id()).orElseThrow().getBalanceMinor())
+                .isEqualTo(before);
     }
 
     @Test
