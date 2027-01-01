@@ -108,26 +108,15 @@ public class DemoDataSeeder implements ApplicationRunner {
         if (users.countByRole(Role.CUSTOMER) == 0) {
             seed();
         }
-        markDemoUsers();
     }
 
     /** The demo customers' email addresses. */
-    public static final List<String> DEMO_CUSTOMER_EMAILS = List.of(
+    private static final List<String> DEMO_CUSTOMER_EMAILS = List.of(
             "ana.lopez@example.com",
             "ben.carter@example.com",
             "chloe.martin@example.com",
             "david.okafor@example.com",
             "emma.schmidt@example.com");
-
-    /** Flags the demo people as shared demo users, also in databases seeded before the flag existed. */
-    private void markDemoUsers() {
-        List<String> emails = new ArrayList<>(DEMO_CUSTOMER_EMAILS);
-        emails.add(properties.bootstrap().demoStaffEmail().trim().toLowerCase());
-        Integer changed = transactionTemplate.execute(_ -> users.markDemo(emails));
-        if (changed != null && changed > 0) {
-            log.info("Marked {} demo users", changed);
-        }
-    }
 
     /** True when demo data is switched on and has a usable password. */
     public boolean isEnabled() {

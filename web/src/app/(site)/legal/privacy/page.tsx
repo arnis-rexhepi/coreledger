@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: "Privacy" };
 /** What data the demo keeps, and why. Written for a demonstration system, not a real bank. */
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-      <PageIntro eyebrow="Legal" title="Privacy" />
+    <div className="mx-auto max-w-3xl px-6 py-16 lg:py-24">
+      <PageIntro title="Privacy" />
       <div className="mt-10">
         <Prose>
           <p>
@@ -36,8 +36,9 @@ export default function PrivacyPage() {
           </p>
           <h2>Who sees it</h2>
           <p>
-            Bank staff in the demo can see customer profiles and payments, as they would at a real bank.
-            Nothing is sold or shared with anyone else.
+            Bank staff can see customer profiles and payments, as they would at a real bank. The shared demo
+            operator account, which any visitor can use, sees people who signed up themselves only in masked
+            form and never their IP addresses. Nothing is sold or shared with anyone else.
           </p>
           <h2>How long we keep it</h2>
           <p>

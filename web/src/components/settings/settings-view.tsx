@@ -226,7 +226,7 @@ function EnableTwoFactorDialog({
               />
               <div className="min-w-0 space-y-1.5 text-xs text-muted">
                 <p>Can&apos;t scan? Enter this key in the app:</p>
-                <p className="font-mono text-[0.8125rem] leading-relaxed break-all text-ink">
+                <p className="font-mono text-sm leading-relaxed break-all text-ink">
                   {setup.secret.match(/.{1,4}/g)?.join(" ")}
                 </p>
               </div>
@@ -344,7 +344,7 @@ function TwoFactorPanel({ user }: { user: User }) {
             <ShieldOff className="mt-0.5 size-5 shrink-0 text-faint" aria-hidden="true" />
           )}
           <div>
-            <p className="text-[0.8125rem] font-medium">
+            <p className="text-sm font-medium">
               {user.twoFactorEnabled ? "On" : "Off"}
               {required && <span className="font-normal text-muted"> · required for staff</span>}
             </p>
@@ -416,7 +416,7 @@ function SessionsPanel({ demo }: { demo: boolean }) {
           <li key={session.id} className="flex items-center gap-3 px-5 py-3.5">
             <Laptop className="size-4 shrink-0 text-faint" aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-[0.8125rem] font-medium">
+              <p className="flex items-center gap-2 text-sm font-medium">
                 {describeDevice(session.userAgent)}
                 {session.current && <Badge tone="positive">This device</Badge>}
               </p>

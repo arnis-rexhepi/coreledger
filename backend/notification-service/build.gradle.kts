@@ -12,7 +12,6 @@ dependencies {
     implementation(libs.spring.boot.starter.jackson)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.webmvc)
-    implementation(libs.spring.boot.starter.validation)
     implementation(libs.spring.boot.starter.security)
     implementation(libs.spring.boot.starter.oauth2.resource.server)
     implementation(libs.spring.boot.starter.flyway)
@@ -21,7 +20,6 @@ dependencies {
 
     testImplementation(platform(libs.testcontainers.bom))
     testImplementation(libs.spring.boot.starter.test)
-    testImplementation(libs.spring.boot.starter.kafka.test)
     testImplementation(libs.spring.boot.starter.webmvc.test)
     testImplementation(libs.spring.boot.starter.security.test)
     testImplementation(libs.spring.boot.testcontainers)

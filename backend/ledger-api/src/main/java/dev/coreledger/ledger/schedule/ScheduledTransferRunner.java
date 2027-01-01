@@ -73,7 +73,7 @@ public class ScheduledTransferRunner {
         this.clock = clock;
     }
 
-    @Scheduled(cron = "${coreledger.schedules.cron:0 * * * * *}")
+    @Scheduled(cron = "${coreledger.schedules.cron}")
     public void scheduledRun() {
         runDue();
     }

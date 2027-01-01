@@ -67,7 +67,7 @@ export function NotificationBell({ tone = "light" }: { tone?: "light" | "dark" }
           className="z-50 w-[22rem] max-w-[calc(100vw-24px)] rounded-lg border border-rule bg-surface shadow-pop data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
         >
           <div className="flex items-center justify-between border-b border-rule px-4 py-3">
-            <p className="text-[0.8125rem] font-semibold">Notifications</p>
+            <p className="text-sm font-semibold">Notifications</p>
             {unread > 0 && (
               <button
                 type="button"
@@ -79,15 +79,15 @@ export function NotificationBell({ tone = "light" }: { tone?: "light" | "dark" }
             )}
           </div>
           <div className="max-h-[26rem] overflow-y-auto">
-            {inbox.isPending && <p className="px-4 py-8 text-center text-[0.8125rem] text-muted">Loading…</p>}
+            {inbox.isPending && <p className="px-4 py-8 text-center text-sm text-muted">Loading…</p>}
             {inbox.isError && (
-              <p className="px-4 py-8 text-center text-[0.8125rem] text-muted">
+              <p className="px-4 py-8 text-center text-sm text-muted">
                 Notifications can&apos;t be loaded right now.
               </p>
             )}
             {inbox.data && inbox.data.items.length === 0 && (
               <div className="px-4 py-10 text-center">
-                <p className="text-[0.8125rem] font-medium">You&apos;re all caught up</p>
+                <p className="text-sm font-medium">You&apos;re all caught up</p>
                 <p className="mt-1 text-xs text-muted">Payments in and out will show up here.</p>
               </div>
             )}
@@ -111,12 +111,7 @@ export function NotificationBell({ tone = "light" }: { tone?: "light" | "dark" }
                     />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
-                        <span
-                          className={cn(
-                            "text-[0.8125rem]",
-                            item.read ? "text-ink-soft" : "font-medium text-ink",
-                          )}
-                        >
+                        <span className={cn("text-sm", item.read ? "text-ink-soft" : "font-medium text-ink")}>
                           {item.subject}
                         </span>
                         <span className="shrink-0 text-2xs text-faint">{formatRelative(item.createdAt)}</span>

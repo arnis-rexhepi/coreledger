@@ -1,9 +1,12 @@
 package dev.coreledger.ledger.support;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.coreledger.ledger.auth.twofactor.Totp;
 import java.time.Instant;
+import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -55,9 +58,35 @@ public final class SignIn {
                 tokens.get("refreshToken").asString());
     }
 
+    /**
+     * Opens a new customer with a euro account. The email is made unique, so tests never clash over
+     * an address another test already used.
+     */
+    public static Customer register(MockMvc mvc, JsonMapper json, String name) throws Exception {
+        String email = name.toLowerCase().replace(' ', '.') + "+" + UUID.randomUUID() + "@example.com";
+        JsonNode tokens = read(
+                json,
+                mvc.perform(post("/api/v1/auth/register")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"email\":\"%s\",\"password\":\"%s\",\"fullName\":\"%s\",\"currency\":\"EUR\"}"
+                                                .formatted(email, Fixtures.PASSWORD, name)))
+                        .andExpect(status().isCreated()));
+        String bearer = "Bearer " + tokens.get("accessToken").asString();
+        JsonNode account = read(json, mvc.perform(get("/api/v1/accounts").header("Authorization", bearer)))
+                .get(0);
+        return new Customer(
+                bearer,
+                UUID.fromString(account.get("id").asString()),
+                account.get("accountNumber").asString());
+    }
+
     public static JsonNode read(JsonMapper json, ResultActions result) throws Exception {
         return json.readTree(result.andReturn().getResponse().getContentAsString());
     }
+
+    /** A newly registered, signed-in customer and their first account. */
+    public record Customer(String bearer, UUID accountId, String accountNumber) {}
 
     /** A signed-in staff member and their authenticator secret. */
     public record StaffSession(String secret, String accessToken, String refreshToken) {

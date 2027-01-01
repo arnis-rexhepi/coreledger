@@ -2,8 +2,23 @@
 @import "tw-animate-css";
 
 /*
- * Design tokens. A quiet, paper-like palette: near-black ink on warm off-white, one deep green
- * for the brand and for money coming in. Status colours are used sparingly.
+ * `dark:` follows the same rule as the colour tokens: a saved "dark" choice, or the system setting
+ * when the visitor hasn't picked "light".
+ */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light) *) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * Design tokens. Ink text on white, with one brand colour, cobalt, for actions, links and the
+ * logo. Green is kept for money coming in; the other status colours are used sparingly.
  *
  * Each token holds its light and its dark value. The browser picks one from `color-scheme`:
  * the visitor's system setting by default, or the choice saved in the theme cookie (the root
@@ -12,37 +27,38 @@
 :root {
   color-scheme: light dark;
 
-  --canvas: light-dark(#f6f7f4, #0d1211);
-  --surface: light-dark(#ffffff, #141a19);
-  --surface-sunken: light-dark(#f1f2ee, #1a2120);
-  --ink: light-dark(#151b1a, #e6ebe9);
-  --ink-soft: light-dark(#3d4543, #bcc4c1);
-  --muted: light-dark(#6b7270, #8b9591);
-  --faint: light-dark(#9aa09d, #5f6966);
-  --rule: light-dark(#e3e5e1, #242c2a);
-  --rule-strong: light-dark(#cfd3cd, #333c39);
+  --canvas: light-dark(#ffffff, #0b0d12);
+  --surface: light-dark(#ffffff, #12151c);
+  --surface-sunken: light-dark(#f6f7f9, #181c25);
+  --ink: light-dark(#111318, #eceef3);
+  --ink-soft: light-dark(#3f4450, #c3c7d1);
+  --muted: light-dark(#6b7080, #8c93a3);
+  --faint: light-dark(#9a9fab, #5e6575);
+  --rule: light-dark(#e8e9ed, #232836);
+  --rule-strong: light-dark(#d5d7dd, #313747);
 
-  /* On dark backgrounds the brand green is lighter, with dark text on it, so it stays readable. */
-  --brand: light-dark(#0f5f4c, #52b896);
-  --brand-strong: light-dark(#0a4a3b, #6fcaa9);
-  --brand-soft: light-dark(#e7f0ec, #15302a);
-  --brand-ink: light-dark(#ffffff, #062019);
+  /* On dark backgrounds cobalt is lighter, with dark text on it, so it stays readable. */
+  --brand: light-dark(var(--cobalt), #7c9bff);
+  --brand-strong: light-dark(#2349cc, #9db4ff);
+  --brand-soft: light-dark(#eef2fe, #18213d);
+  --brand-ink: light-dark(#ffffff, #0b1533);
 
-  --credit: light-dark(#13704f, #5fc49e);
-  --danger: light-dark(#b42318, #f07a6c);
-  --danger-soft: light-dark(#fdf0ee, #351816);
-  --warning: light-dark(#9a5b00, #e2a54a);
-  --warning-soft: light-dark(#fdf5e6, #30250f);
-  --info: light-dark(#24527a, #84b4de);
-  --info-soft: light-dark(#eef3f8, #15223a);
+  --credit: light-dark(#1f8a5a, #4fc58f);
+  --danger: light-dark(#c8322b, #f27a6f);
+  --danger-soft: light-dark(#fcedeb, #3a1715);
+  --warning: light-dark(#9a5a00, #e5a84b);
+  --warning-soft: light-dark(#fdf4e3, #33260f);
+  --info: light-dark(#2349cc, #9db4ff);
+  --info-soft: light-dark(#eef2fe, #18213d);
 
-  /* Always dark, whatever the theme: the staff console and the sign-in brand panel. */
-  --night: #111816;
-  --night-deep: #0c1110;
-  --mint: #7fc8ad;
+  /* The same in both themes: cobalt for the sign-in brand panel, night for the staff console. */
+  --cobalt: #2f5bea;
+  --night: #0e1117;
+  --night-deep: #0a0c11;
+  --night-accent: #7c9bff;
 
   --ring: color-mix(in oklab, var(--brand) 45%, transparent);
-  --shadow-color: light-dark(rgb(21 27 26 / 0.25), rgb(0 0 0 / 0.6));
+  --shadow-color: light-dark(rgb(17 19 24 / 0.18), rgb(0 0 0 / 0.6));
 }
 
 :root.light {
@@ -75,22 +91,24 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-ring: var(--ring);
+  --color-cobalt: var(--cobalt);
   --color-night: var(--night);
   --color-night-deep: var(--night-deep);
-  --color-mint: var(--mint);
+  --color-night-accent: var(--night-accent);
 
-  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
 
-  --shadow-card: 0 1px 0 light-dark(rgb(21 27 26 / 0.04), rgb(0 0 0 / 0.3));
-  --shadow-pop: 0 12px 32px -12px var(--shadow-color), 0 2px 6px -2px rgb(21 27 26 / 0.08);
+  --shadow-card: 0 1px 2px light-dark(rgb(17 19 24 / 0.05), rgb(0 0 0 / 0.3));
+  --shadow-pop: 0 12px 32px -12px var(--shadow-color), 0 2px 6px -2px rgb(17 19 24 / 0.08);
 }
 
 @layer base {
@@ -108,7 +126,7 @@
     background: var(--canvas);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     line-height: 1.5;
   }
 

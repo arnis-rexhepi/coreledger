@@ -1,7 +1,6 @@
 import "server-only";
 import { ImageResponse } from "next/og";
-
-const BRAND = "#0f5f4c";
+import { BRAND_COBALT, MARK } from "@/lib/brand";
 
 /**
  * The CoreLedger mark as a PNG, for phone home screens and app launchers. "Full bleed" icons fill
@@ -19,19 +18,13 @@ export function appIcon(size: number, { fullBleed = false }: { fullBleed?: boole
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: BRAND,
+        background: BRAND_COBALT,
         borderRadius: fullBleed ? 0 : size * 0.22,
       }}
     >
       <svg width={size * mark} height={size * mark} viewBox="4.4 4.4 15.2 15.2">
-        <path
-          d="M16.6 8.15A6 6 0 1 0 16.6 15.85"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        <circle cx="12" cy="12" r="1.9" fill="#ffffff" />
+        <path d={MARK.ring} fill="none" stroke="#ffffff" strokeWidth={MARK.ringWidth} strokeLinecap="round" />
+        <circle cx="12" cy="12" r={MARK.dotRadius} fill="#ffffff" />
       </svg>
     </div>,
     { width: size, height: size },

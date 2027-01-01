@@ -1,13 +1,13 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeftRight, CheckCircle2 } from "lucide-react";
+import { ArrowDown, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader, Panel } from "@/components/layout-parts";
 import { Amount } from "@/components/money";
-import { EmptyState, ErrorState, FormError } from "@/components/states";
+import { EmptyState, ErrorState, FormError, ResultState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { InputWithSuffix } from "@/components/ui/input";
@@ -94,23 +94,26 @@ export function ExchangeView() {
           </Panel>
         ) : done ? (
           <Panel bodyClassName="px-6 py-10 text-center">
-            <CheckCircle2 className="mx-auto size-8 text-credit" aria-hidden="true" />
-            <h2 className="mt-4 text-lg font-semibold tracking-tight">Exchange complete</h2>
-            <p className="mt-1 text-sm text-muted">
+            <ResultState
+              tone="success"
+              title="Exchange complete"
+              actions={
+                <>
+                  <Button variant="secondary" onClick={() => setDone(null)}>
+                    New exchange
+                  </Button>
+                  {done.destination.accountId && (
+                    <Button asChild>
+                      <Link href={`/accounts/${done.destination.accountId}`}>View account</Link>
+                    </Button>
+                  )}
+                </>
+              }
+            >
               <Amount value={done.amount} className="font-medium text-ink" /> became{" "}
               {done.counterAmount && <Amount value={done.counterAmount} className="font-medium text-ink" />}{" "}
               at {done.exchangeRate}.
-            </p>
-            <div className="mt-6 flex justify-center gap-2">
-              <Button variant="secondary" onClick={() => setDone(null)}>
-                New exchange
-              </Button>
-              {done.destination.accountId && (
-                <Button asChild>
-                  <Link href={`/accounts/${done.destination.accountId}`}>View account</Link>
-                </Button>
-              )}
-            </div>
+            </ResultState>
           </Panel>
         ) : (
           <Panel bodyClassName="p-5 sm:p-6">

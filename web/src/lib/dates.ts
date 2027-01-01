@@ -1,16 +1,12 @@
-import { addDays, endOfMonth, format, startOfMonth, startOfYear, subDays, subMonths } from "date-fns";
+import { endOfMonth, format, startOfMonth, startOfYear, subDays, subMonths } from "date-fns";
 
-/** Today as YYYY-MM-DD in the user's own time zone, for date inputs. */
-export function todayIso(): string {
-  return format(new Date(), "yyyy-MM-dd");
-}
-
-export function isoDate(date: Date): string {
+function isoDate(date: Date): string {
   return format(date, "yyyy-MM-dd");
 }
 
-export function tomorrowIso(): string {
-  return isoDate(addDays(new Date(), 1));
+/** Today as YYYY-MM-DD in the user's own time zone, for date inputs. */
+export function todayIso(): string {
+  return isoDate(new Date());
 }
 
 export type PeriodPreset = "this-month" | "last-month" | "last-90" | "this-year" | "custom";

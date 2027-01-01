@@ -6,8 +6,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Used where no Kafka broker is available (the free live demo). Events still go through the
- * outbox and the relay exactly as in production; only the last hop is a log line.
+ * Used by tests that need no message broker. Events still go through the outbox and the relay
+ * exactly as in production; only the last hop is a log line.
  */
 @Component
 @ConditionalOnProperty(name = "coreledger.events.transport", havingValue = "LOG")

@@ -13,10 +13,11 @@ import dev.coreledger.ledger.request.PaymentRequest;
 import dev.coreledger.ledger.support.Fixtures;
 import dev.coreledger.ledger.support.IntegrationTest;
 import dev.coreledger.ledger.support.LedgerAssertions;
+import dev.coreledger.ledger.support.SignIn;
+import dev.coreledger.ledger.support.SignIn.Customer;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -52,11 +53,11 @@ class EverydayFeaturesIT {
     void newCustomersStartWithBalancedWelcomeMoney() throws Exception {
         Customer ana = register("Ana Welcome");
 
-        assertThat(ana.balance()).isEqualTo("1000.00");
-        mvc.perform(get("/api/v1/accounts/" + ana.accountId + "/activity").header("Authorization", ana.bearer()))
+        assertThat(balanceOf(ana)).isEqualTo("1000.00");
+        mvc.perform(get("/api/v1/accounts/" + ana.accountId() + "/activity").header("Authorization", ana.bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].description").value("Welcome money"));
-        ledger.assertBooksBalance(ana.accountId);
+        ledger.assertBooksBalance(ana.accountId());
     }
 
     @Test
@@ -67,10 +68,10 @@ class EverydayFeaturesIT {
 
         mvc.perform(get("/api/v1/payees/recent").header("Authorization", ana.bearer()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].accountNumber").value(ben.accountNumber))
+                .andExpect(jsonPath("$[0].accountNumber").value(ben.accountNumber()))
                 .andExpect(jsonPath("$[0].holderName").value("Ben C."));
 
-        String payeeId = read(savePayee(ana, ben.accountNumber, "Ben from football")
+        String payeeId = read(savePayee(ana, ben.accountNumber(), "Ben from football")
                         .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.holderName").value("Ben C.")))
                 .get("id")
@@ -81,8 +82,8 @@ class EverydayFeaturesIT {
         mvc.perform(get("/api/v1/payees/recent").header("Authorization", ana.bearer()))
                 .andExpect(jsonPath("$.length()").value(0));
 
-        savePayee(ana, ben.accountNumber, "Again").andExpect(status().isBadRequest());
-        savePayee(ana, ana.accountNumber, "Me").andExpect(status().isBadRequest());
+        savePayee(ana, ben.accountNumber(), "Again").andExpect(status().isBadRequest());
+        savePayee(ana, ana.accountNumber(), "Me").andExpect(status().isBadRequest());
         // Someone else's contact looks the same as one that doesn't exist.
         mvc.perform(delete("/api/v1/payees/" + payeeId).header("Authorization", ben.bearer()))
                 .andExpect(status().isNotFound());
@@ -106,7 +107,7 @@ class EverydayFeaturesIT {
                 .andExpect(jsonPath("$.accountNumber").doesNotExist());
         mvc.perform(post("/api/v1/payment-requests/public/" + code + "/pay")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"sourceAccountId\":\"%s\"}".formatted(ana.accountId)))
+                        .content("{\"sourceAccountId\":\"%s\"}".formatted(ana.accountId())))
                 .andExpect(status().isUnauthorized());
 
         pay(ben, code).andExpect(status().isBadRequest());
@@ -117,12 +118,12 @@ class EverydayFeaturesIT {
         pay(ana, code).andExpect(status().isOk()).andExpect(header().string("Idempotent-Replayed", "true"));
         pay(chloe, code).andExpect(status().isConflict());
 
-        assertThat(ana.balance()).isEqualTo("974.50");
-        assertThat(ben.balance()).isEqualTo("1025.50");
+        assertThat(balanceOf(ana)).isEqualTo("974.50");
+        assertThat(balanceOf(ben)).isEqualTo("1025.50");
         mvc.perform(get("/api/v1/payment-requests").header("Authorization", ben.bearer()))
                 .andExpect(jsonPath("$[0].status").value("PAID"))
                 .andExpect(jsonPath("$[0].paidByName").value("Ana P."));
-        ledger.assertBooksBalance(ana.accountId, ben.accountId);
+        ledger.assertBooksBalance(ana.accountId(), ben.accountId());
     }
 
     @Test
@@ -151,7 +152,7 @@ class EverydayFeaturesIT {
                     }
                 });
         assertThat(afterExpiry).isEqualTo(409);
-        assertThat(ana.balance()).isEqualTo("1000.00");
+        assertThat(balanceOf(ana)).isEqualTo("1000.00");
     }
 
     @Test
@@ -185,23 +186,11 @@ class EverydayFeaturesIT {
 
         assertThat(statuses).filteredOn(code201 -> code201 == 201).hasSize(1);
         assertThat(statuses).filteredOn(code409 -> code409 == 409).hasSize(payers.size() - 1);
-        assertThat(ben.balance()).isEqualTo("1010.00");
+        assertThat(balanceOf(ben)).isEqualTo("1010.00");
     }
 
     private Customer register(String name) throws Exception {
-        String email = name.toLowerCase().replace(' ', '.') + "+" + UUID.randomUUID() + "@example.com";
-        JsonNode tokens = read(mvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"%s\",\"password\":\"%s\",\"fullName\":\"%s\",\"currency\":\"EUR\"}"
-                                .formatted(email, Fixtures.PASSWORD, name)))
-                .andExpect(status().isCreated()));
-        String bearer = "Bearer " + tokens.get("accessToken").asString();
-        JsonNode account = read(mvc.perform(get("/api/v1/accounts").header("Authorization", bearer)))
-                .get(0);
-        return new Customer(
-                bearer,
-                UUID.fromString(account.get("id").asString()),
-                account.get("accountNumber").asString());
+        return SignIn.register(mvc, json, name);
     }
 
     private ResultActions send(Customer from, Customer to, String amount) throws Exception {
@@ -210,7 +199,7 @@ class EverydayFeaturesIT {
                 .header("Idempotency-Key", Fixtures.key())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sourceAccountId\":\"%s\",\"destinationAccountNumber\":\"%s\",\"amount\":\"%s\"}"
-                        .formatted(from.accountId, to.accountNumber, amount)));
+                        .formatted(from.accountId(), to.accountNumber(), amount)));
     }
 
     private ResultActions savePayee(Customer owner, String accountNumber, String nickname) throws Exception {
@@ -226,7 +215,7 @@ class EverydayFeaturesIT {
                                 .header("Authorization", requester.bearer())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"accountId\":\"%s\",\"amount\":\"%s\",\"note\":%s}"
-                                        .formatted(requester.accountId, amount, noteJson)))
+                                        .formatted(requester.accountId(), amount, noteJson)))
                         .andExpect(status().isCreated())
                         .andExpect(jsonPath("$.status").value("OPEN")))
                 .get("code")
@@ -238,33 +227,18 @@ class EverydayFeaturesIT {
                 .header("Authorization", payer.bearer())
                 .header("Idempotency-Key", Fixtures.key())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"sourceAccountId\":\"%s\"}".formatted(payer.accountId)));
+                .content("{\"sourceAccountId\":\"%s\"}".formatted(payer.accountId())));
     }
 
     private JsonNode read(ResultActions result) throws Exception {
-        return json.readTree(result.andReturn().getResponse().getContentAsString());
+        return SignIn.read(json, result);
     }
 
-    private final class Customer {
-        private final String bearer;
-        private final UUID accountId;
-        private final String accountNumber;
-
-        Customer(String bearer, UUID accountId, String accountNumber) {
-            this.bearer = bearer;
-            this.accountId = accountId;
-            this.accountNumber = accountNumber;
-        }
-
-        String bearer() {
-            return bearer;
-        }
-
-        String balance() throws Exception {
-            return read(mvc.perform(get("/api/v1/accounts/" + accountId).header("Authorization", bearer)))
-                    .get("balance")
-                    .get("amount")
-                    .asString();
-        }
+    private String balanceOf(Customer customer) throws Exception {
+        return read(mvc.perform(
+                        get("/api/v1/accounts/" + customer.accountId()).header("Authorization", customer.bearer())))
+                .get("balance")
+                .get("amount")
+                .asString();
     }
 }

@@ -17,7 +17,7 @@ export function InputWithSuffix({
   return (
     <div className="relative">
       <Input className={cn("pr-14", className)} {...props} />
-      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[0.8125rem] font-medium text-muted">
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-medium text-muted">
         {suffix}
       </span>
     </div>

@@ -76,7 +76,7 @@ class OutboxHttpIT {
             HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             server.createContext("/internal/events", exchange -> {
                 received.add(new String[] {
-                    exchange.getRequestHeaders().getFirst("X-Events-Secret"),
+                    exchange.getRequestHeaders().getFirst(EventHeaders.HTTP_SECRET),
                     exchange.getRequestHeaders().getFirst(EventHeaders.HTTP_EVENT_ID)
                 });
                 exchange.getRequestBody().readAllBytes();

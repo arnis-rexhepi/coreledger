@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: "Terms" };
 /** The ground rules for using the demonstration. */
 export default function TermsPage() {
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-      <PageIntro eyebrow="Legal" title="Terms of use" />
+    <div className="mx-auto max-w-3xl px-6 py-16 lg:py-24">
+      <PageIntro title="Terms of use" />
       <div className="mt-10">
         <Prose>
           <p>CoreLedger is a demonstration of banking software. By using it you agree to the points below.</p>

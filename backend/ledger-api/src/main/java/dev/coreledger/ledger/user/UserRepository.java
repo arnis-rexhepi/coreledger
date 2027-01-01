@@ -14,6 +14,11 @@ import org.springframework.data.repository.query.Param;
 /** Database access for users. */
 public interface UserRepository extends JpaRepository<User, UUID> {
 
+    /** Whether this user is one of the shared demo people, which anyone on the internet can sign in as. */
+    default boolean isDemo(UUID userId) {
+        return findById(userId).map(User::isDemo).orElse(false);
+    }
+
     @Query("select u from User u where lower(u.email) = lower(:email)")
     Optional<User> findByEmail(@Param("email") String email);
 

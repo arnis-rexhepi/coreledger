@@ -18,13 +18,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  // The staff console used to live under /admin; old bookmarks still work.
-  async redirects() {
-    return [
-      { source: "/admin", destination: "/staff", permanent: true },
-      { source: "/admin/:path*", destination: "/staff/:path*", permanent: true },
-    ];
-  },
 };
 
 export default nextConfig;

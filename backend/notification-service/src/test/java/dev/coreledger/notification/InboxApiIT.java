@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dev.coreledger.events.EventHeaders;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -90,7 +91,7 @@ class InboxApiIT {
 
     private ResultActions postEvent(UUID eventId, String payload, String secret) throws Exception {
         return mvc.perform(post("/internal/events")
-                .header("X-Events-Secret", secret)
+                .header(EventHeaders.HTTP_SECRET, secret)
                 .header("ce-id", eventId.toString())
                 .header("ce-type", "AccountOpened")
                 .contentType(MediaType.APPLICATION_JSON)

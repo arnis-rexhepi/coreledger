@@ -63,7 +63,7 @@ export function IdleSignOut() {
         title="Are you still there?"
         description={`For security, you'll be signed out in ${secondsLeft ?? 0} seconds.`}
       >
-        <p className="text-[0.8125rem] text-ink-soft">
+        <p className="text-sm text-ink-soft">
           Staff sessions end after 15 minutes without activity, so an unattended screen can&apos;t be used by
           someone else.
         </p>

@@ -21,5 +21,8 @@ public final class EventHeaders {
 
     public static final String HTTP_OCCURRED_AT = "ce-time";
 
+    /** Carries the secret the ledger and the notification service share, so nobody else can post events. */
+    public static final String HTTP_SECRET = "X-Events-Secret";
+
     private EventHeaders() {}
 }

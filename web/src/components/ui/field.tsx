@@ -32,7 +32,7 @@ export function Field({ label, hint, error, aside, className, children }: FieldP
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-[0.8125rem] font-medium text-ink">
+        <label htmlFor={id} className="text-sm font-medium text-ink">
           {label}
         </label>
         {aside && <span className="text-xs text-muted">{aside}</span>}

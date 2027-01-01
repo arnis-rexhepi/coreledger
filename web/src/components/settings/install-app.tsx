@@ -58,7 +58,7 @@ export function InstallAppPanel() {
   let body;
   if (installed || platform === "installed") {
     body = (
-      <p className="inline-flex items-center gap-1.5 text-[0.8125rem] text-credit">
+      <p className="inline-flex items-center gap-1.5 text-sm text-credit">
         <Check className="size-4" aria-hidden="true" />
         Installed on this device
       </p>
@@ -72,14 +72,14 @@ export function InstallAppPanel() {
     );
   } else if (platform === "ios") {
     body = (
-      <p className="max-w-xs text-[0.8125rem] text-muted">
+      <p className="max-w-xs text-sm text-muted">
         In Safari, tap the Share button, then <span className="font-medium text-ink">Add to Home Screen</span>
         .
       </p>
     );
   } else {
     body = (
-      <p className="max-w-xs text-[0.8125rem] text-muted">
+      <p className="max-w-xs text-sm text-muted">
         Open your browser&apos;s menu and choose <span className="font-medium text-ink">Install</span> or{" "}
         <span className="font-medium text-ink">Add to Home screen</span>.
       </p>

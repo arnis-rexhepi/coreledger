@@ -145,7 +145,7 @@ function StatusDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent title={copy.title} description={copy.description}>
         <form onSubmit={submit} noValidate>
-          <p className="mb-4 text-[0.8125rem]">
+          <p className="mb-4 text-sm">
             <span className="font-medium">{account.name}</span>
             <span className="text-muted"> · balance {formatMoney(account.balance)}</span>
           </p>

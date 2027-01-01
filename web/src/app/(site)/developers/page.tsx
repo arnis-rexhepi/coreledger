@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { PageIntro } from "@/components/site/page-intro";
+import { PageIntro, SectionHeading } from "@/components/site/page-intro";
 import { Button } from "@/components/ui/button";
+import { SOURCE_URL } from "@/lib/brand";
 import { serverEnv } from "@/lib/server/env";
 
 export const metadata: Metadata = {
@@ -25,9 +26,9 @@ const PARTS = [
     body: "The website, the customer app and the staff console. Its server holds the session and calls the services on the visitor's behalf.",
   },
   {
-    name: "Event stream",
-    tech: "Kafka (Redpanda)",
-    body: "Events are written to an outbox table in the same database transaction as the money, then published in order. None are lost if Kafka is down.",
+    name: "Events",
+    tech: "Transactional outbox · Kafka",
+    body: "Events are saved in the same database transaction as the money, then delivered in order: through Kafka, or straight to the notification service on the free live demo. None are lost if delivery fails.",
   },
 ];
 
@@ -56,60 +57,63 @@ Content-Type: application/json
 export default function DevelopersPage() {
   const docs = serverEnv().apiDocsUrl;
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 lg:py-20">
-      <PageIntro eyebrow="Developers" title="A ledger you can read the source of">
+    <div className="mx-auto max-w-6xl px-6 py-16 lg:py-24">
+      <PageIntro title="A ledger you can read the source of">
         <p>
           Every feature in the app goes through a documented REST API. Amounts are decimal strings, never
           floating-point numbers, and every request that moves money takes an idempotency key.
         </p>
       </PageIntro>
-      {docs && (
-        <div className="mt-8">
-          <Button asChild variant="secondary">
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Button asChild size="lg">
+          <a href={SOURCE_URL} rel="noreferrer">
+            View the source on GitHub
+          </a>
+        </Button>
+        {docs && (
+          <Button asChild size="lg" variant="secondary">
             <a href={docs} rel="noreferrer">
               Open the API reference
             </a>
           </Button>
-        </div>
-      )}
+        )}
+      </div>
 
-      <section className="mt-16">
-        <h2 className="text-lg font-semibold tracking-tight">How it fits together</h2>
-        <ul className="mt-6 grid gap-px overflow-hidden rounded-lg border border-rule bg-rule sm:grid-cols-2">
+      <section className="mt-24">
+        <SectionHeading title="How it fits together" />
+        <ul className="mt-10 grid gap-x-12 gap-y-10 sm:grid-cols-2">
           {PARTS.map((part) => (
-            <li key={part.name} className="bg-surface p-6">
-              <p className="text-[0.9375rem] font-semibold tracking-tight">{part.name}</p>
-              <p className="mt-0.5 font-mono text-xs text-muted">{part.tech}</p>
-              <p className="mt-3 text-[0.8125rem] leading-relaxed text-ink-soft">{part.body}</p>
+            <li key={part.name} className="border-t border-rule pt-6">
+              <p className="text-lg font-semibold tracking-tight">{part.name}</p>
+              <p className="mt-1 font-mono text-xs text-muted">{part.tech}</p>
+              <p className="mt-3 leading-relaxed text-ink-soft">{part.body}</p>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="mt-16 grid gap-10 lg:grid-cols-2">
+      <section className="mt-24 grid gap-12 lg:grid-cols-2 lg:gap-16">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Sending money</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+          <SectionHeading title="Sending money">
             Send the same idempotency key again and you get the first answer back, not a second payment.
-          </p>
-          <pre className="mt-4 overflow-x-auto rounded-lg border border-rule bg-canvas p-4 font-mono text-xs leading-relaxed text-ink">
+          </SectionHeading>
+          <pre className="mt-8 overflow-x-auto rounded-xl bg-night p-5 font-mono text-sm leading-relaxed text-white/85 ring-1 ring-white/10">
             {EXAMPLE}
           </pre>
         </div>
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Events</h2>
-          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Published to Kafka with the event id and type in the message headers, so consumers can skip
-            duplicates without reading the body.
-          </p>
-          <dl className="mt-4 divide-y divide-rule rounded-lg border border-rule">
+          <SectionHeading title="Events">
+            Each event carries its id and type in the message headers, so consumers can skip duplicates
+            without reading the body.
+          </SectionHeading>
+          <dl className="mt-8 divide-y divide-rule border-y border-rule">
             {EVENTS.map(([name, meaning]) => (
               <div
                 key={name}
-                className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] sm:gap-4"
+                className="grid gap-1 py-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] sm:gap-4"
               >
-                <dt className="font-mono text-xs text-ink">{name}</dt>
-                <dd className="text-[0.8125rem] text-ink-soft">{meaning}</dd>
+                <dt className="font-mono text-sm text-ink">{name}</dt>
+                <dd className="text-sm text-ink-soft">{meaning}</dd>
               </div>
             ))}
           </dl>

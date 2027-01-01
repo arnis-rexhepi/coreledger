@@ -33,11 +33,23 @@ export function formatMoney(money: Money, options: { signed?: boolean } = {}): s
   );
 }
 
-/** Formats a plain amount with grouping but no currency sign, e.g. "1,234.50". */
-export function formatAmount(amount: string): string {
-  return new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
-    amount as Intl.StringNumericLiteral,
-  );
+const countFormatter = new Intl.NumberFormat(LOCALE);
+const compactFormatter = new Intl.NumberFormat(LOCALE, { notation: "compact", maximumFractionDigits: 1 });
+
+/** A whole number with thousands separators, e.g. "1,234". */
+export function formatCount(value: number): string {
+  return countFormatter.format(value);
+}
+
+/** A short number for chart labels, e.g. "7.5K". */
+export function formatCompact(value: number): string {
+  return compactFormatter.format(value);
+}
+
+/** The sign for a currency, e.g. "€" for EUR, or the code itself where there is none (CHF). */
+export function currencySymbol(currency: string): string {
+  const parts = currencyFormatter(currency, false).formatToParts(0);
+  return parts.find((part) => part.type === "currency")?.value ?? currency;
 }
 
 /** Shows an account number in groups of four, the way it is printed on cards and statements. */
@@ -86,4 +98,14 @@ export function humanize(value: string): string {
   return words
     .map((word, index) => (index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
     .join(" ");
+}
+
+/** Up to two initials for an avatar, e.g. "AL" for Ana Lopez. */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 }

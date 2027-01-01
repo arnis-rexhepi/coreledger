@@ -46,7 +46,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Endpoints for bank staff. The whole /api/v1/admin path requires the ADMIN role (see SecurityConfig). */
+/**
+ * Endpoints for bank staff. The whole /api/v1/admin path needs a staff role, OPERATOR or ADMIN (see
+ * SecurityConfig); actions only an admin may take check for ADMIN on top.
+ */
 @Tag(name = "Admin")
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -148,6 +151,7 @@ public class AdminController {
         return accountService.open(id, request);
     }
 
+    /** Freeze an account. */
     @Operation(summary = "Freeze an account")
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/accounts/{id}/freeze")
@@ -155,6 +159,7 @@ public class AdminController {
         return accountService.freeze(id, request.reason().trim());
     }
 
+    /** Unfreeze an account. */
     @Operation(summary = "Unfreeze an account")
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/accounts/{id}/unfreeze")
@@ -162,6 +167,7 @@ public class AdminController {
         return accountService.unfreeze(id, request.reason().trim());
     }
 
+    /** Close an empty account. */
     @Operation(summary = "Close an empty account")
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/accounts/{id}/close")
@@ -169,6 +175,7 @@ public class AdminController {
         return accountService.close(id, request.reason().trim());
     }
 
+    /** Change an account's daily limit. */
     @Operation(summary = "Change an account's daily limit")
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/accounts/{id}/daily-limit")
@@ -186,6 +193,7 @@ public class AdminController {
                 TransactionStatus.PENDING_REVIEW, Paging.of(page, size, Sort.by("createdAt"))));
     }
 
+    /** Approve a held transaction. */
     @Operation(summary = "Approve a held transaction")
     @PostMapping("/reviews/{transactionId}/approve")
     public TransactionDto approve(
@@ -194,6 +202,7 @@ public class AdminController {
         return transactionsFor(privacy.view(), List.of(approved)).getFirst();
     }
 
+    /** Reject a held transaction and return the money. */
     @Operation(summary = "Reject a held transaction and return the money")
     @PostMapping("/reviews/{transactionId}/reject")
     public TransactionDto reject(
@@ -244,6 +253,7 @@ public class AdminController {
         demoReset.run("staff");
     }
 
+    /** Recent reconciliation runs. */
     @Operation(summary = "Recent reconciliation runs")
     @GetMapping("/reconciliation")
     public List<ReconciliationReport> reconciliationRuns() {
@@ -251,21 +261,18 @@ public class AdminController {
         return reconciliation.recent(20).stream().map(view::reconciliation).toList();
     }
 
+    /** Run reconciliation now. */
     @Operation(summary = "Run reconciliation now")
     @PostMapping("/reconciliation")
     public ReconciliationReport runReconciliation() {
         return privacy.view()
-                .reconciliation(
-                        reconciliation.run("staff: " + currentUser.require().email()));
+                .reconciliation(reconciliation.run(
+                        StaffPrivacy.STAFF_TRIGGER + currentUser.require().email()));
     }
 
     private PageResponse<TransactionDto> page(Page<LedgerTransaction> result) {
-        return new PageResponse<>(
-                transactionsFor(privacy.view(), result.getContent()),
-                result.getNumber(),
-                result.getSize(),
-                result.getTotalElements(),
-                result.getTotalPages());
+        StaffPrivacy.View view = privacy.view();
+        return PageResponse.ofAll(result, rows -> transactionsFor(view, rows));
     }
 
     private List<TransactionDto> transactionsFor(StaffPrivacy.View view, List<LedgerTransaction> list) {

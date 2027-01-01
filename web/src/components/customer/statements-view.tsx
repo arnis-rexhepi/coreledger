@@ -149,7 +149,7 @@ export function StatementsView({ initialAccount }: { initialAccount?: string }) 
               )}
 
               <div className="flex flex-col gap-1.5">
-                <span className="text-[0.8125rem] font-medium">Format</span>
+                <span className="text-sm font-medium">Format</span>
                 <Segmented
                   label="Format"
                   value={format}

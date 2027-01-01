@@ -34,7 +34,7 @@ export function Amount({
 /** An account number in groups of four, in the monospace font. */
 export function AccountNumber({ value, className }: { value: string; className?: string }) {
   return (
-    <span className={cn("font-mono text-[0.8125rem] tracking-tight whitespace-nowrap", className)}>
+    <span className={cn("font-mono text-sm tracking-tight whitespace-nowrap", className)}>
       {formatAccountNumber(value)}
     </span>
   );

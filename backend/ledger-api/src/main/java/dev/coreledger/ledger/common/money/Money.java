@@ -74,28 +74,8 @@ public record Money(long minorUnits, Currency currency) {
         return toDecimal().toPlainString();
     }
 
-    public Money plus(Money other) {
-        requireSameCurrency(other);
-        return new Money(Math.addExact(minorUnits, other.minorUnits), currency);
-    }
-
-    public Money minus(Money other) {
-        requireSameCurrency(other);
-        return new Money(Math.subtractExact(minorUnits, other.minorUnits), currency);
-    }
-
-    public Money negate() {
-        return new Money(Math.negateExact(minorUnits), currency);
-    }
-
     public boolean isPositive() {
         return minorUnits > 0;
-    }
-
-    private void requireSameCurrency(Money other) {
-        if (!currency.equals(other.currency)) {
-            throw new IllegalArgumentException("Cannot combine " + currency + " with " + other.currency);
-        }
     }
 
     @Override

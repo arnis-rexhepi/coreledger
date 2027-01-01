@@ -50,7 +50,7 @@ public class ReconciliationService {
         this.clock = clock;
     }
 
-    @Scheduled(cron = "${coreledger.reconciliation.cron:0 15 2 * * *}", zone = "${coreledger.bank-zone:UTC}")
+    @Scheduled(cron = "${coreledger.reconciliation.cron}", zone = "${coreledger.bank-zone:UTC}")
     public void nightly() {
         ReconciliationReport report = run("nightly job");
         if (report.status() == ReconciliationReport.Status.MISMATCH) {

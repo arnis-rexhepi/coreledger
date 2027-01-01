@@ -1,8 +1,6 @@
 package dev.coreledger.ledger.schedule;
 
 import dev.coreledger.ledger.account.Account;
-import dev.coreledger.ledger.account.AccountKind;
-import dev.coreledger.ledger.account.AccountNumbers;
 import dev.coreledger.ledger.account.AccountRepository;
 import dev.coreledger.ledger.account.AccountStatus;
 import dev.coreledger.ledger.audit.AuditAction;
@@ -56,13 +54,9 @@ public class ScheduledTransferService {
     /** Sets up a new scheduled transfer. The checks here are repeated when it runs, since things can change. */
     @Transactional
     public ScheduledTransferDto create(AuthenticatedUser actor, ScheduledTransferRequest request) {
-        Account source = accounts.findById(request.sourceAccountId())
-                .filter(account -> account.isOwnedBy(actor.id()))
-                .orElseThrow(() -> ApiException.notFound("Account"));
-        Account destination = AccountNumbers.normalize(request.destinationAccountNumber())
-                .flatMap(accounts::findByAccountNumber)
-                .filter(account -> account.getKind() == AccountKind.CUSTOMER)
-                .orElseThrow(() -> ApiException.notFound("Destination account"));
+        Account source = accounts.requireOwned(request.sourceAccountId(), actor.id());
+        Account destination =
+                accounts.requireCustomerAccount(request.destinationAccountNumber(), "Destination account");
         if (source.getId().equals(destination.getId())) {
             throw new ApiException(ErrorCode.SAME_ACCOUNT, "Pick a different account to send money to");
         }

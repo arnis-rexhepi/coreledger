@@ -1,18 +1,16 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import type { Role } from "@/lib/api/types";
+// A type-only import, so none of the server code reaches the browser.
+import type { SessionUser } from "@/lib/server/session";
 
-/** What the browser knows about the signed-in user. Read from the verified token on the server. */
-export type ClientSessionUser = { id: string; email: string; name: string; role: Role };
+const SessionContext = createContext<SessionUser | null>(null);
 
-const SessionContext = createContext<ClientSessionUser | null>(null);
-
-export function SessionProvider({ user, children }: { user: ClientSessionUser; children: ReactNode }) {
+export function SessionProvider({ user, children }: { user: SessionUser; children: ReactNode }) {
   return <SessionContext.Provider value={user}>{children}</SessionContext.Provider>;
 }
 
-export function useSessionUser(): ClientSessionUser {
+export function useSessionUser(): SessionUser {
   const user = useContext(SessionContext);
   if (!user) throw new Error("useSessionUser must be used inside a signed-in layout");
   return user;

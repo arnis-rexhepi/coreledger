@@ -1,12 +1,11 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Clock3, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { PageHeader, Panel } from "@/components/layout-parts";
 import { Amount } from "@/components/money";
-import { ErrorState } from "@/components/states";
+import { ErrorState, ResultState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { api, unwrap } from "@/lib/api/client";
@@ -46,11 +45,9 @@ export function TopUpReturnView({ sessionId }: { sessionId: string }) {
       <PageHeader title="Card top-up" />
       <Panel bodyClassName="px-6 py-10 text-center">
         {sessionId === "" ? (
-          <Result
-            icon={<XCircle className="mx-auto size-8 text-muted" aria-hidden="true" />}
-            title="No payment to check"
-            text="This page is opened by Stripe after a card payment. Start a top-up from one of your accounts."
-          />
+          <ResultState tone="nothing" title="No payment to check">
+            This page is opened by Stripe after a card payment. Start a top-up from one of your accounts.
+          </ResultState>
         ) : topUp.isPending ? (
           <div role="status" className="flex flex-col items-center">
             <Spinner className="size-6 text-muted" />
@@ -68,71 +65,39 @@ export function TopUpReturnView({ sessionId }: { sessionId: string }) {
 
 function Outcome({ topUp, stillChecking }: { topUp: TopUp; stillChecking: boolean }) {
   const actions = (
-    <div className="mt-6 flex justify-center gap-2">
+    <>
       <Button asChild variant="secondary">
         <Link href="/dashboard">Back to overview</Link>
       </Button>
       <Button asChild>
         <Link href={`/accounts/${topUp.accountId}`}>View account</Link>
       </Button>
-    </div>
+    </>
   );
 
   if (topUp.status === "COMPLETED") {
     return (
-      <Result
-        icon={<CheckCircle2 className="mx-auto size-8 text-credit" aria-hidden="true" />}
-        title="Money added"
-        text={
-          <>
-            <Amount value={topUp.amount} className="font-medium text-ink" /> is now in {topUp.accountName}.
-          </>
-        }
-        actions={actions}
-      />
+      <ResultState tone="success" title="Money added" actions={actions}>
+        <Amount value={topUp.amount} className="font-medium text-ink" /> is now in {topUp.accountName}.
+      </ResultState>
     );
   }
   if (topUp.status === "FAILED") {
     return (
-      <Result
-        icon={<XCircle className="mx-auto size-8 text-danger" aria-hidden="true" />}
-        title="This payment couldn't be added"
-        text="Stripe reported a different payment than the one you started, so nothing was added to your account."
-        actions={actions}
-      />
+      <ResultState tone="failed" title="This payment couldn't be added" actions={actions}>
+        Stripe reported a different payment than the one you started, so nothing was added to your account.
+      </ResultState>
     );
   }
   return (
-    <Result
-      icon={<Clock3 className="mx-auto size-8 text-warning" aria-hidden="true" />}
+    <ResultState
+      tone="waiting"
       title={stillChecking ? "Waiting for Stripe to confirm…" : "Not confirmed yet"}
-      text={
-        stillChecking
-          ? "This usually takes a few seconds."
-          : "Stripe hasn't confirmed this payment. If you cancelled, nothing was charged. If you paid, the money appears in your account as soon as Stripe confirms it."
-      }
       actions={actions}
-    />
-  );
-}
-
-function Result({
-  icon,
-  title,
-  text,
-  actions,
-}: {
-  icon: ReactNode;
-  title: string;
-  text: ReactNode;
-  actions?: ReactNode;
-}) {
-  return (
-    <div role="status">
-      {icon}
-      <h2 className="mt-4 text-lg font-semibold tracking-tight">{title}</h2>
-      <p className="mx-auto mt-1 max-w-md text-sm text-muted">{text}</p>
-      {actions}
-    </div>
+    >
+      {stillChecking
+        ? "This usually takes a few seconds."
+        : "Stripe hasn't confirmed this payment. If you cancelled, nothing was charged. If you paid, the money appears in your account as soon as Stripe confirms it."}
+    </ResultState>
   );
 }

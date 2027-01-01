@@ -98,7 +98,7 @@ export function WakeGate() {
   if (wakeVariant(pathname) === "banner") {
     return (
       <div role="status" className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 print:hidden">
-        <div className="flex items-center gap-2.5 rounded-full border border-rule bg-surface px-4 py-2 text-[0.8125rem] text-ink-soft shadow-pop">
+        <div className="flex items-center gap-2.5 rounded-full border border-rule bg-surface px-4 py-2 text-sm text-ink-soft shadow-pop">
           <Spinner className="text-brand" />
           {slow
             ? "The demo server is taking longer than usual to start."
@@ -119,7 +119,7 @@ export function WakeGate() {
           <Spinner className="text-brand" />
           <p className="font-medium text-ink">{slow ? "Still waking up" : "Waking up the bank"}</p>
         </div>
-        <p className="mt-3 text-[0.8125rem] leading-relaxed text-muted">
+        <p className="mt-3 text-sm leading-relaxed text-muted">
           {slow
             ? "This is taking longer than usual. You can keep waiting, or try again."
             : "The live demo runs on a free server that sleeps when nobody is using it. Starting it takes about a minute, and this page carries on by itself."}

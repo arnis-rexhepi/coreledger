@@ -18,6 +18,7 @@ import type { Account, PaymentRequest, PaymentRequestStatus } from "@/lib/api/ty
 import { formatDate, formatMoney } from "@/lib/format";
 import { normalizeAmount } from "@/lib/money";
 import { keys, useAccounts, usePaymentRequests } from "@/lib/queries";
+import { useCopy } from "@/lib/use-copy";
 import { AccountSelect } from "./account-select";
 
 const STATUS: Record<PaymentRequestStatus, { label: string; tone: BadgeTone }> = {
@@ -186,7 +187,7 @@ function CreatedLink({ request, onAnother }: { request: PaymentRequest; onAnothe
       />
       {request.note && <p className="mt-1 text-sm text-ink-soft">{request.note}</p>}
       <div className="mt-5 flex items-center gap-2 rounded-md border border-rule bg-canvas px-3 py-2">
-        <span className="min-w-0 flex-1 truncate font-mono text-[0.8125rem] text-ink-soft">{link}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-sm text-ink-soft">{link}</span>
         <CopyButton text={link} />
       </div>
       <p className="mt-2 text-xs text-muted">
@@ -216,17 +217,9 @@ function CreatedLink({ request, onAnother }: { request: PaymentRequest; onAnothe
 }
 
 function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopy();
   return (
-    <Button
-      variant="secondary"
-      size="sm"
-      onClick={async () => {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }}
-    >
+    <Button variant="secondary" size="sm" onClick={() => copy(text)}>
       {copied ? <Check /> : <Copy />}
       {copied ? "Copied" : label}
     </Button>

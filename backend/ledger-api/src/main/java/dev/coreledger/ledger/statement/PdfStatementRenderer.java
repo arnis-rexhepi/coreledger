@@ -1,5 +1,12 @@
 package dev.coreledger.ledger.statement;
 
+import static dev.coreledger.ledger.statement.PdfPen.BRAND;
+import static dev.coreledger.ledger.statement.PdfPen.CREDIT;
+import static dev.coreledger.ledger.statement.PdfPen.INK;
+import static dev.coreledger.ledger.statement.PdfPen.MUTED;
+import static dev.coreledger.ledger.statement.PdfPen.RULE;
+import static dev.coreledger.ledger.statement.PdfPen.STAMP;
+
 import dev.coreledger.ledger.account.AccountNumbers;
 import dev.coreledger.ledger.common.money.Money;
 import dev.coreledger.ledger.transaction.TransactionDtos.ActivityDto;
@@ -14,9 +21,6 @@ import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.font.PDFont;
-import org.apache.pdfbox.pdmodel.font.PDType1Font;
-import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.springframework.stereotype.Component;
 
 /** Draws a statement as an A4 PDF: header, summary, and a table that continues over as many pages as needed. */
@@ -35,15 +39,11 @@ public class PdfStatementRenderer {
     private static final float COL_AMOUNT_RIGHT = RIGHT - 96f;
     private static final float DESCRIPTION_WIDTH = COL_AMOUNT_RIGHT - COL_DESCRIPTION - 90f;
 
-    private static final Color INK = new Color(0x15, 0x1B, 0x1A);
-    private static final Color MUTED = new Color(0x6B, 0x72, 0x70);
-    private static final Color RULE = new Color(0xE3, 0xE5, 0xE1);
-    private static final Color BRAND = new Color(0x0F, 0x5F, 0x4C);
     private static final Color PANEL = new Color(0xF5, 0xF6, 0xF2);
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
-    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm z", Locale.ENGLISH);
 
+    /** Renders the statement. Dates and times are shown in the statement's time zone. */
     public byte[] render(Statement statement) {
         try (PDDocument document = new PDDocument()) {
             PDDocumentInformation info = document.getDocumentInformation();
@@ -77,15 +77,13 @@ public class PdfStatementRenderer {
     }
 
     /** Keeps track of the current page and vertical position while drawing. */
-    private static final class Writer {
+    private static final class Writer extends PdfPen {
 
         private final PDDocument document;
-        private final PDFont regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
-        private final PDFont bold = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
-        private PDPageContentStream stream;
         private float y;
 
         Writer(PDDocument document) {
+            super(null);
             this.document = document;
         }
 
@@ -170,7 +168,7 @@ public class PdfStatementRenderer {
             String amount = StatementText.amount(line.amount().amount());
             boolean incoming = !amount.startsWith("-");
             textRight(
-                    regular, 9.5f, incoming ? BRAND : INK, COL_AMOUNT_RIGHT, top - 14, (incoming ? "+" : "") + amount);
+                    regular, 9.5f, incoming ? CREDIT : INK, COL_AMOUNT_RIGHT, top - 14, (incoming ? "+" : "") + amount);
             textRight(
                     regular,
                     9.5f,
@@ -211,7 +209,7 @@ public class PdfStatementRenderer {
         }
 
         private static String money(Money money) {
-            return StatementText.amount(money.toPlainString()) + " " + money.currencyCode();
+            return PdfPen.money(money.toPlainString(), money.currencyCode());
         }
 
         private void label(float x, float baseline, String value) throws IOException {
@@ -220,69 +218,6 @@ public class PdfStatementRenderer {
 
         private void labelRight(float right, float baseline, String value) throws IOException {
             textRight(regular, 7.5f, MUTED, right, baseline, value.toUpperCase(Locale.ROOT));
-        }
-
-        void text(PDFont font, float size, Color color, float x, float baseline, String value) throws IOException {
-            stream.beginText();
-            stream.setFont(font, size);
-            stream.setNonStrokingColor(color);
-            stream.newLineAtOffset(x, baseline);
-            stream.showText(printable(font, value));
-            stream.endText();
-        }
-
-        private void textRight(PDFont font, float size, Color color, float right, float baseline, String value)
-                throws IOException {
-            String safe = printable(font, value);
-            text(font, size, color, right - width(font, size, safe), baseline, safe);
-        }
-
-        private void rect(float x, float yBottom, float width, float height, Color color) throws IOException {
-            stream.setNonStrokingColor(color);
-            stream.addRect(x, yBottom, width, height);
-            stream.fill();
-        }
-
-        private void line(float x1, float y1, float x2, float y2, Color color) throws IOException {
-            stream.setStrokingColor(color);
-            stream.setLineWidth(0.6f);
-            stream.moveTo(x1, y1);
-            stream.lineTo(x2, y2);
-            stream.stroke();
-        }
-
-        private static String fit(PDFont font, float size, String value, float maxWidth) throws IOException {
-            String safe = printable(font, value);
-            if (width(font, size, safe) <= maxWidth) {
-                return safe;
-            }
-            String shortened = safe;
-            while (!shortened.isEmpty() && width(font, size, shortened + "...") > maxWidth) {
-                shortened = shortened.substring(0, shortened.length() - 1);
-            }
-            return shortened + "...";
-        }
-
-        private static float width(PDFont font, float size, String value) throws IOException {
-            return font.getStringWidth(value) / 1000f * size;
-        }
-
-        /** The built-in PDF fonts only know Western European characters; anything else becomes "?". */
-        private static String printable(PDFont font, String value) {
-            if (value == null) {
-                return "";
-            }
-            StringBuilder result = new StringBuilder(value.length());
-            value.codePoints().forEach(codePoint -> {
-                String character = new String(Character.toChars(codePoint));
-                try {
-                    font.encode(character);
-                    result.append(character);
-                } catch (IOException | IllegalArgumentException e) {
-                    result.append('?');
-                }
-            });
-            return result.toString();
         }
     }
 }

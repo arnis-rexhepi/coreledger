@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import {
   ArrowLeftRight,
   ArrowUpRight,
@@ -33,6 +34,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { initials } from "@/lib/format";
 import { useAdminOverview } from "@/lib/queries";
 import { ROLE_LABEL } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -41,7 +43,7 @@ import { useSessionUser } from "./session-context";
 
 type Variant = "customer" | "staff";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "reviews" };
+type NavItem = { href: Route; label: string; icon: LucideIcon; badge?: "reviews" };
 type NavSection = { label?: string; items: NavItem[] };
 
 const CUSTOMER_NAV: NavSection[] = [
@@ -94,7 +96,7 @@ function ReviewCount() {
   const { data } = useAdminOverview({ refetchInterval: 30_000 });
   if (!data?.pendingReviews) return null;
   return (
-    <span className="figures ml-auto rounded-sm bg-warning-soft px-1.5 text-[0.6875rem] leading-[1.125rem] font-semibold text-warning">
+    <span className="figures ml-auto rounded-sm bg-warning-soft px-1.5 text-xs leading-[1.125rem] font-semibold text-warning">
       {data.pendingReviews}
     </span>
   );
@@ -115,12 +117,7 @@ function Navigation({
       {sections.map((section, index) => (
         <div key={section.label ?? index}>
           {section.label && (
-            <p
-              className={cn(
-                "mb-1.5 px-2.5 text-[0.6875rem] font-medium tracking-wide uppercase",
-                dark ? "text-white/40" : "text-faint",
-              )}
-            >
+            <p className={cn("mb-1.5 px-2.5 text-xs font-medium", dark ? "text-white/40" : "text-faint")}>
               {section.label}
             </p>
           )}
@@ -132,18 +129,18 @@ function Navigation({
                 <li key={item.href}>
                   <Link
                     // Routes are listed above, so the string is always a known page.
-                    href={item.href as never}
+                    href={item.href}
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[0.8125rem] transition-colors",
+                      "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors",
                       dark
                         ? active
                           ? "bg-white/10 font-medium text-white"
                           : "text-white/65 hover:bg-white/5 hover:text-white"
                         : active
-                          ? "bg-surface font-medium text-ink shadow-card ring-1 ring-rule"
-                          : "text-ink-soft hover:bg-surface/70 hover:text-ink",
+                          ? "bg-brand-soft font-medium text-ink"
+                          : "text-ink-soft hover:bg-sunken hover:text-ink",
                     )}
                   >
                     <Icon
@@ -151,7 +148,7 @@ function Navigation({
                         "size-4",
                         dark
                           ? active
-                            ? "text-mint"
+                            ? "text-night-accent"
                             : "text-white/40"
                           : active
                             ? "text-brand"
@@ -170,15 +167,6 @@ function Navigation({
       ))}
     </nav>
   );
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 }
 
 function UserMenu({ variant }: { variant: Variant }) {
@@ -202,21 +190,19 @@ function UserMenu({ variant }: { variant: Variant }) {
       <DropdownMenuTrigger
         className={cn(
           "flex w-full cursor-pointer items-center gap-2.5 rounded-md p-1.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          dark ? "hover:bg-white/5" : "hover:bg-surface/70",
+          dark ? "hover:bg-white/5" : "hover:bg-sunken",
         )}
       >
         <span
           className={cn(
-            "flex size-7 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold",
-            dark ? "bg-white text-night" : "bg-ink text-surface",
+            "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+            dark ? "bg-white text-night" : "bg-brand-soft text-brand",
           )}
         >
           {initials(user.name) || "?"}
         </span>
         <span className="min-w-0 flex-1">
-          <span
-            className={cn("block truncate text-[0.8125rem] font-medium", dark ? "text-white" : "text-ink")}
-          >
+          <span className={cn("block truncate text-sm font-medium", dark ? "text-white" : "text-ink")}>
             {user.name}
           </span>
           <span className={cn("block truncate text-xs", dark ? "text-white/50" : "text-muted")}>
@@ -227,7 +213,7 @@ function UserMenu({ variant }: { variant: Variant }) {
       <DropdownMenuContent side="top" align="start" className="w-[var(--radix-dropdown-menu-trigger-width)]">
         <DropdownMenuLabel>
           <span className="block text-xs text-muted">Signed in as</span>
-          <span className="block truncate text-[0.8125rem] font-medium">{user.email}</span>
+          <span className="block truncate text-sm font-medium">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

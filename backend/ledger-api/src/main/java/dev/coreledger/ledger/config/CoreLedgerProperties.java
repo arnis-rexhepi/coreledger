@@ -6,7 +6,11 @@ import java.time.ZoneId;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/** All CoreLedger settings, read from the {@code coreledger.*} keys in application.yml or environment variables. */
+/**
+ * CoreLedger's settings, read from the {@code coreledger.*} keys in application.yml or environment
+ * variables. The background jobs' on/off switch and cron schedules are listed there too, but the jobs
+ * read them directly, because Spring's scheduling annotations take plain property placeholders.
+ */
 @ConfigurationProperties("coreledger")
 public record CoreLedgerProperties(
         @DefaultValue Security security,

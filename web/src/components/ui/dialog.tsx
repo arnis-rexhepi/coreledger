@@ -45,7 +45,7 @@ export function DialogContent({
               {title}
             </DialogPrimitive.Title>
             {description && (
-              <DialogPrimitive.Description className="text-[0.8125rem] text-muted">
+              <DialogPrimitive.Description className="text-sm text-muted">
                 {description}
               </DialogPrimitive.Description>
             )}

@@ -144,12 +144,7 @@ public class TransactionController {
         }
         Page<LedgerTransaction> result = transactions.findInvolving(
                 accountIds, Paging.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
-        return new PageResponse<>(
-                views.transactions(result.getContent()),
-                result.getNumber(),
-                result.getSize(),
-                result.getTotalElements(),
-                result.getTotalPages());
+        return PageResponse.ofAll(result, views::transactions);
     }
 
     /** Supported currencies. */

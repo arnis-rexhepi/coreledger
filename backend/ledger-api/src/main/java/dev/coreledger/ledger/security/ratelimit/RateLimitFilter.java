@@ -1,5 +1,7 @@
 package dev.coreledger.ledger.security.ratelimit;
 
+import dev.coreledger.ledger.common.error.ErrorCode;
+import dev.coreledger.ledger.common.error.ProblemResponses;
 import dev.coreledger.ledger.common.web.ClientInfo;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -9,10 +11,9 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -103,13 +104,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static void reject(HttpServletResponse response, Duration wait) throws IOException {
         long seconds = Math.max(1, (wait.toMillis() + 999) / 1000);
-        response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader("Retry-After", Long.toString(seconds));
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        response.getWriter()
-                .write(("{\"type\":\"https://coreledger.dev/problems/rate-limited\",\"title\":\"Too many requests\","
-                                + "\"status\":429,\"detail\":\"Too many requests. Please wait %d seconds and try again.\","
-                                + "\"code\":\"RATE_LIMITED\",\"retryAfterSeconds\":%d}")
-                        .formatted(seconds, seconds));
+        ProblemResponses.write(
+                response,
+                ErrorCode.RATE_LIMITED,
+                "Too many requests. Please wait %d seconds and try again.".formatted(seconds),
+                Map.of("retryAfterSeconds", seconds));
     }
 }

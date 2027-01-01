@@ -87,9 +87,7 @@ public class CardTopUpService {
         if (customer.isStaff()) {
             throw new ApiException(ErrorCode.FORBIDDEN, "Only customers can top up their accounts");
         }
-        Account account = accounts.findById(request.accountId())
-                .filter(found -> found.isOwnedBy(customer.id()))
-                .orElseThrow(() -> ApiException.notFound("Account"));
+        Account account = accounts.requireOwned(request.accountId(), customer.id());
         account.requireActive();
         Money amount = withinLimits(request.amount(), Currency.getInstance(account.getCurrency()));
 

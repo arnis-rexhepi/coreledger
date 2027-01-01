@@ -6,9 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import dev.coreledger.ledger.support.Fixtures;
 import dev.coreledger.ledger.support.IntegrationTest;
 import dev.coreledger.ledger.support.LedgerAssertions;
+import dev.coreledger.ledger.support.SignIn;
+import dev.coreledger.ledger.support.SignIn.Customer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -59,7 +60,7 @@ class CardTopUpIT {
     void optionsTellTheWebAppTopUpsAreOnAndTheirLimits() throws Exception {
         Customer ana = register("Ana Options");
 
-        mvc.perform(get("/api/v1/top-ups/options").header("Authorization", ana.bearer))
+        mvc.perform(get("/api/v1/top-ups/options").header("Authorization", ana.bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enabled").value(true))
                 .andExpect(jsonPath("$.testMode").value(true))
@@ -83,11 +84,11 @@ class CardTopUpIT {
         callback("completed:" + page, FakeCardPayments.VALID_SIGNATURE).andExpect(status().isOk());
 
         assertThat(balanceOf(ana)).isEqualTo("1050.00");
-        mvc.perform(get("/api/v1/accounts/" + ana.accountId + "/activity").header("Authorization", ana.bearer))
+        mvc.perform(get("/api/v1/accounts/" + ana.accountId() + "/activity").header("Authorization", ana.bearer()))
                 .andExpect(jsonPath("$.items[0].description").value("Card top-up"))
                 .andExpect(jsonPath("$.items[0].counterparty.label").value("Card"))
                 .andExpect(jsonPath("$.items[0].amount.amount").value("50.00"));
-        ledger.assertBooksBalance(ana.accountId);
+        ledger.assertBooksBalance(ana.accountId());
     }
 
     @Test
@@ -148,7 +149,7 @@ class CardTopUpIT {
 
         assertThat(statuses).containsOnly(200);
         assertThat(balanceOf(ana)).isEqualTo("1040.00");
-        ledger.assertBooksBalance(ana.accountId);
+        ledger.assertBooksBalance(ana.accountId());
     }
 
     @Test
@@ -168,8 +169,8 @@ class CardTopUpIT {
     void amountsOutsideTheLimitsAreRefused() throws Exception {
         Customer ana = register("Ana Limits");
 
-        start(ana, ana.accountId, "1000.01").andExpect(status().isBadRequest());
-        start(ana, ana.accountId, "0.50").andExpect(status().isBadRequest());
+        start(ana, ana.accountId(), "1000.01").andExpect(status().isBadRequest());
+        start(ana, ana.accountId(), "0.50").andExpect(status().isBadRequest());
     }
 
     @Test
@@ -177,7 +178,7 @@ class CardTopUpIT {
         Customer ana = register("Ana Owner");
         Customer ben = register("Ben Stranger");
 
-        start(ben, ana.accountId, "10.00").andExpect(status().isNotFound());
+        start(ben, ana.accountId(), "10.00").andExpect(status().isNotFound());
 
         String page = startTopUp(ana, "10.00");
         stripe.pay(page);
@@ -201,7 +202,7 @@ class CardTopUpIT {
     }
 
     private String startTopUp(Customer customer, String amount) throws Exception {
-        String url = read(start(customer, customer.accountId, amount).andExpect(status().isCreated()))
+        String url = read(start(customer, customer.accountId(), amount).andExpect(status().isCreated()))
                 .get("checkoutUrl")
                 .asString();
         return FakeCardPayments.idFrom(url);
@@ -209,14 +210,14 @@ class CardTopUpIT {
 
     private ResultActions start(Customer customer, UUID accountId, String amount) throws Exception {
         return mvc.perform(post("/api/v1/top-ups")
-                .header("Authorization", customer.bearer)
+                .header("Authorization", customer.bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"accountId\":\"%s\",\"amount\":\"%s\"}".formatted(accountId, amount)));
     }
 
     private ResultActions confirm(Customer customer, String page) throws Exception {
         return mvc.perform(post("/api/v1/top-ups/confirm")
-                .header("Authorization", customer.bearer)
+                .header("Authorization", customer.bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sessionId\":\"%s\"}".formatted(page)));
     }
@@ -229,26 +230,16 @@ class CardTopUpIT {
     }
 
     private Customer register(String name) throws Exception {
-        String email = name.toLowerCase().replace(' ', '.') + "+" + UUID.randomUUID() + "@example.com";
-        JsonNode tokens = read(mvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"%s\",\"password\":\"%s\",\"fullName\":\"%s\",\"currency\":\"EUR\"}"
-                                .formatted(email, Fixtures.PASSWORD, name)))
-                .andExpect(status().isCreated()));
-        String bearer = "Bearer " + tokens.get("accessToken").asString();
-        JsonNode account = read(mvc.perform(get("/api/v1/accounts").header("Authorization", bearer)))
-                .get(0);
-        return new Customer(bearer, UUID.fromString(account.get("id").asString()));
+        return SignIn.register(mvc, json, name);
     }
 
     private JsonNode read(ResultActions result) throws Exception {
-        return json.readTree(result.andReturn().getResponse().getContentAsString());
+        return SignIn.read(json, result);
     }
 
-    private record Customer(String bearer, UUID accountId) {}
-
     private String balanceOf(Customer customer) throws Exception {
-        return read(mvc.perform(get("/api/v1/accounts/" + customer.accountId).header("Authorization", customer.bearer)))
+        return read(mvc.perform(
+                        get("/api/v1/accounts/" + customer.accountId()).header("Authorization", customer.bearer())))
                 .get("balance")
                 .get("amount")
                 .asString();

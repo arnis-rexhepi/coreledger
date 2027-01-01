@@ -18,7 +18,6 @@ export type ScheduleStatus = ScheduledTransfer["status"];
 export type User = Schemas["UserDto"];
 export type Role = User["role"];
 export type TokenResponse = Schemas["TokenResponse"];
-export type Quote = Schemas["QuoteDto"];
 export type Rate = Schemas["Rate"];
 export type Currency = Schemas["SupportedCurrency"];
 export type Overview = Schemas["Overview"];
@@ -35,10 +34,8 @@ export type Page<T> = {
   totalItems: number;
   totalPages: number;
 };
-export type DeviceSession = Schemas["Session"];
 export type TwoFactorSetup = Schemas["TwoFactorSetup"];
 export type Payee = Schemas["PayeeDto"];
-export type RecentRecipient = Schemas["RecentRecipientDto"];
 export type PaymentRequest = Schemas["PaymentRequestDto"];
 export type PaymentRequestStatus = PaymentRequest["status"];
 export type PublicPaymentRequest = Schemas["PublicPaymentRequestDto"];

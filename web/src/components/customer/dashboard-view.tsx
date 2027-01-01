@@ -11,15 +11,32 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, humanize } from "@/lib/format";
 import { sumAmounts } from "@/lib/money";
-import { useAccounts, useScheduledTransfers, useTransactions } from "@/lib/queries";
+import { useAccounts, useBalanceHistory, useScheduledTransfers, useTransactions } from "@/lib/queries";
+import type { Account } from "@/lib/api/types";
 import { AccountCard } from "./account-card";
 import { OpenAccountDialog } from "./open-account-dialog";
+import { BalanceChart } from "./balance-chart";
 import { TransactionList } from "./transaction-list";
 
 function greeting(hour: number) {
   if (hour < 12) return "Good morning";
   if (hour < 18) return "Good afternoon";
   return "Good evening";
+}
+
+/** The last 30 days of one account, drawn small beside the totals. */
+function BalanceTrend({ account }: { account: Account }) {
+  const history = useBalanceHistory(account.id, 30);
+  return (
+    <figure className="min-w-0">
+      {history.isPending ? (
+        <Skeleton className="h-32" />
+      ) : history.isError ? null : (
+        <BalanceChart points={history.data} compact />
+      )}
+      <figcaption className="mt-2 text-sm text-muted">{account.name} · last 30 days</figcaption>
+    </figure>
+  );
 }
 
 /** The customer's home page: totals, accounts, recent activity and upcoming payments. */
@@ -53,12 +70,16 @@ export function DashboardView() {
   const heldOutgoing = held.filter((item) => item.source.accountId && myAccounts.has(item.source.accountId));
   const heldIncoming = held.length - heldOutgoing.length;
   const firstName = user.name.split(" ")[0] ?? user.name;
+  // The first open account sets the headline currency; other currencies are listed under it.
+  const mainAccount = accounts.data?.find((account) => account.status !== "CLOSED");
+  const [mainTotal, ...otherTotals] = [...totals].sort(
+    (a, b) => Number(b.currency === mainAccount?.currency) - Number(a.currency === mainAccount?.currency),
+  );
 
   return (
     <>
       <PageHeader
-        eyebrow={`${greeting(new Date().getHours())}, ${firstName}`}
-        title="Overview"
+        title={`${greeting(new Date().getHours())}, ${firstName}`}
         actions={
           <>
             <OpenAccountDialog />
@@ -89,11 +110,14 @@ export function DashboardView() {
           Balances
         </h2>
         {accounts.isPending ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2].map((index) => (
-              <Skeleton key={index} className="h-[9.5rem] rounded-lg" />
-            ))}
-          </div>
+          <>
+            <Skeleton className="mb-4 h-56 rounded-xl" />
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((index) => (
+                <Skeleton key={index} className="h-40 rounded-xl" />
+              ))}
+            </div>
+          </>
         ) : accounts.isError ? (
           <Panel>
             <ErrorState error={accounts.error} onRetry={() => accounts.refetch()} />
@@ -109,20 +133,24 @@ export function DashboardView() {
           </Panel>
         ) : (
           <>
-            {totals.length > 0 && (
-              <dl className="mb-4 flex flex-wrap gap-x-10 gap-y-3">
-                {totals.map((total) => (
-                  <div key={total.currency}>
-                    <dt className="text-xs text-muted">Total in {total.currency}</dt>
-                    <dd>
-                      <Amount
-                        value={total}
-                        className="text-[1.75rem] leading-tight font-semibold tracking-tight"
-                      />
+            {mainTotal && mainAccount && (
+              <div className="mb-4 grid items-end gap-8 rounded-xl border border-rule bg-surface p-6 shadow-card sm:p-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <dl>
+                  <dt className="text-sm text-muted">Total in {mainTotal.currency}</dt>
+                  <dd className="mt-2">
+                    <Amount
+                      value={mainTotal}
+                      className="text-4xl leading-none font-semibold tracking-[-0.03em] sm:text-5xl"
+                    />
+                  </dd>
+                  {otherTotals.map((total) => (
+                    <dd key={total.currency} className="mt-3 text-sm text-muted">
+                      and <Amount value={total} className="font-medium text-ink" /> in {total.currency}
                     </dd>
-                  </div>
-                ))}
-              </dl>
+                  ))}
+                </dl>
+                <BalanceTrend account={mainAccount} />
+              </div>
             )}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {accounts.data.map((account) => (
@@ -152,11 +180,7 @@ export function DashboardView() {
               description="Deposits, transfers and exchanges will appear here."
             />
           ) : (
-            <TransactionList
-              transactions={transactions.data.items}
-              myAccountIds={myAccounts}
-              groupByDay={false}
-            />
+            <TransactionList transactions={transactions.data.items} myAccountIds={myAccounts} />
           )}
         </Panel>
 
@@ -181,16 +205,16 @@ export function DashboardView() {
           ) : (
             <ul className="divide-y divide-rule">
               {upcoming.map((schedule) => (
-                <li key={schedule.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                <li key={schedule.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                   <div className="min-w-0">
-                    <p className="truncate text-[0.8125rem] font-medium">
+                    <p className="truncate text-sm font-medium">
                       {schedule.destinationHolderName ?? schedule.description ?? "Scheduled transfer"}
                     </p>
-                    <p className="text-xs text-muted">
+                    <p className="text-sm text-muted">
                       {formatDate(schedule.nextRunDate!)} · {humanize(schedule.frequency)}
                     </p>
                   </div>
-                  <Amount value={schedule.amount} className="text-[0.8125rem] font-medium" />
+                  <Amount value={schedule.amount} className="text-sm font-medium" />
                 </li>
               ))}
             </ul>

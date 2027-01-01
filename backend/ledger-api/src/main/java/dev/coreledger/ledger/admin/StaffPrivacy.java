@@ -37,6 +37,9 @@ public class StaffPrivacy {
 
     private final CurrentUser currentUser;
     private final UserRepository users;
+    /** How a reconciliation run started by a staff member records who started it: this, then their email. */
+    static final String STAFF_TRIGGER = "staff: ";
+
     private final JsonMapper jsonMapper;
 
     public StaffPrivacy(CurrentUser currentUser, UserRepository users, JsonMapper jsonMapper) {
@@ -48,9 +51,7 @@ public class StaffPrivacy {
     /** What the signed-in staff member may see. Only the demo staff account gets a masked view. */
     public View view() {
         AuthenticatedUser me = currentUser.require();
-        boolean demoStaff =
-                me.isStaff() && users.findById(me.id()).map(User::isDemo).orElse(false);
-        if (!demoStaff) {
+        if (!me.isStaff() || !users.isDemo(me.id())) {
             return View.EVERYTHING;
         }
         Map<UUID, String> demoUsers = users.findByDemoTrue().stream()
@@ -183,14 +184,13 @@ public class StaffPrivacy {
 
         /** A reconciliation run started by real staff names them by email, which is masked here. */
         public @Nullable ReconciliationReport reconciliation(@Nullable ReconciliationReport report) {
-            String prefix = "staff: ";
             if (!masked
                     || report == null
                     || report.triggeredBy() == null
-                    || !report.triggeredBy().startsWith(prefix)) {
+                    || !report.triggeredBy().startsWith(STAFF_TRIGGER)) {
                 return report;
             }
-            String email = report.triggeredBy().substring(prefix.length());
+            String email = report.triggeredBy().substring(STAFF_TRIGGER.length());
             if (demoEmails.contains(email.toLowerCase(Locale.ROOT))) {
                 return report;
             }
@@ -203,7 +203,7 @@ public class StaffPrivacy {
                     report.accountsChecked(),
                     report.currencyTotals(),
                     report.mismatches(),
-                    prefix + maskEmail(email));
+                    STAFF_TRIGGER + maskEmail(email));
         }
     }
 }

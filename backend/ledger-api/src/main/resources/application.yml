@@ -86,6 +86,13 @@ coreledger:
     max-amount: ${CARD_TOP_UP_MAX:1000}
   rate-limits:
     enabled: ${RATE_LIMITS_ENABLED:true}
+  # Background jobs. Tests switch scheduling off and run the jobs by hand.
+  scheduling:
+    enabled: true
+  schedules:
+    cron: "0 * * * * *"
+  reconciliation:
+    cron: "0 15 2 * * *"
   demo:
     reset-enabled: ${DEMO_RESET_ENABLED:false}
     reset-cron: ${DEMO_RESET_CRON:0 0 3 * * *}

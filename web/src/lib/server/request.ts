@@ -19,11 +19,6 @@ export function isSameOrigin(request: NextRequest): boolean {
   }
 }
 
-/** The visitor's IP, passed to the API so the audit log records who acted from where. */
-export function clientIp(request: NextRequest): string | undefined {
-  return clientFromHeaders(request.headers).ip;
-}
-
 /** IP and user agent of the browser, for the API's audit log and its list of signed-in devices. */
 export function clientOf(request: NextRequest): Client {
   return clientFromHeaders(request.headers);

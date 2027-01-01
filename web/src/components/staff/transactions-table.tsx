@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
 import { AccountNumber, Amount } from "@/components/money";
 import { TransactionStatusBadge } from "@/components/status";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -23,11 +22,9 @@ function PartyCell({ party }: { party: Party }) {
 export function TransactionsTable({
   transactions,
   dimmed = false,
-  actions,
 }: {
   transactions: Transaction[];
   dimmed?: boolean;
-  actions?: (transaction: Transaction) => ReactNode;
 }) {
   return (
     <Table>
@@ -40,11 +37,6 @@ export function TransactionsTable({
           <TH className="hidden lg:table-cell">Type</TH>
           <TH className="text-right">Amount</TH>
           <TH>Status</TH>
-          {actions && (
-            <TH>
-              <span className="sr-only">Actions</span>
-            </TH>
-          )}
         </TR>
       </THead>
       <TBody className={cn(dimmed && "opacity-60")}>
@@ -80,7 +72,6 @@ export function TransactionsTable({
                 </span>
               )}
             </TD>
-            {actions && <TD className="text-right whitespace-nowrap">{actions(transaction)}</TD>}
           </TR>
         ))}
       </TBody>

@@ -1,5 +1,7 @@
 "use client";
 
+import type { Route } from "next";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageHeader, Panel } from "@/components/layout-parts";
@@ -10,31 +12,41 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminOverview, useReviewQueue } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { ReconciliationVerdict, RunReconciliationButton } from "./reconciliation-summary";
-import { TransactionsTable } from "./transactions-table";
+import { ReviewList } from "./review-list";
+import { formatCount } from "@/lib/format";
 
-function Tile({
+/** One key figure. It turns amber when it needs someone's attention. */
+function Figure({
   label,
   value,
+  hint,
   href,
   attention = false,
 }: {
   label: string;
   value: ReactNode;
-  href?: string;
+  hint: ReactNode;
+  href?: Route;
   attention?: boolean;
 }) {
   const body = (
     <>
-      <p className="text-xs text-muted">{label}</p>
-      <p className={cn("figures mt-1.5 text-2xl font-semibold tracking-tight", attention && "text-warning")}>
+      <p className="flex items-center justify-between gap-2 text-sm text-muted">
+        {label}
+        {href && <ArrowRight className="size-4 text-faint" aria-hidden="true" />}
+      </p>
+      <p className={cn("figures mt-3 text-3xl font-semibold tracking-tight", attention && "text-warning")}>
         {value}
       </p>
+      <p className="mt-1 text-sm text-muted">{hint}</p>
     </>
   );
-  // On phones the grid has two columns, so the odd last tile takes the whole row instead of leaving a gap.
-  const className = "block bg-surface px-5 py-4 last:col-span-2 md:last:col-span-1";
+  const className = cn(
+    "block rounded-xl border bg-surface p-5 shadow-card",
+    attention ? "border-warning/40" : "border-rule",
+  );
   return href ? (
-    <Link href={href as never} className={cn(className, "transition-colors hover:bg-sunken/60")}>
+    <Link href={href} className={cn(className, "transition-colors hover:border-rule-strong")}>
       {body}
     </Link>
   ) : (
@@ -42,7 +54,7 @@ function Tile({
   );
 }
 
-/** The staff landing page: the state of the bank at a glance. */
+/** The staff landing page: the state of the bank at a glance, and what needs a decision. */
 export function OverviewView() {
   const overview = useAdminOverview({ refetchInterval: 15_000 });
   const reviews = useReviewQueue(0);
@@ -52,45 +64,55 @@ export function OverviewView() {
       <PageHeader title="Operations" description="Live figures from the ledger." />
 
       {overview.isPending ? (
-        <Skeleton className="mb-6 h-24 rounded-lg" />
+        <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((index) => (
+            <Skeleton key={index} className="h-36 rounded-xl" />
+          ))}
+        </div>
       ) : overview.isError ? (
-        <Panel className="mb-6">
+        <Panel className="mb-8">
           <ErrorState error={overview.error} onRetry={() => overview.refetch()} />
         </Panel>
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-rule bg-rule shadow-card md:grid-cols-5">
-            <Tile
-              label="Customers"
-              value={overview.data.customers.toLocaleString("en-US")}
-              href="/staff/customers"
-            />
-            <Tile label="Customer accounts" value={overview.data.customerAccounts.toLocaleString("en-US")} />
-            <Tile
+          <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Figure
               label="Waiting for review"
               value={overview.data.pendingReviews}
+              hint={overview.data.pendingReviews > 0 ? "Payments on hold" : "Nothing on hold"}
               href="/staff/reviews"
               attention={overview.data.pendingReviews > 0}
             />
-            <Tile
-              label="Events not yet sent"
-              value={overview.data.unpublishedEvents}
+            <Figure
+              label="Customers"
+              value={formatCount(overview.data.customers)}
+              hint={`${formatCount(overview.data.customerAccounts)} accounts`}
+              href="/staff/customers"
+            />
+            <Figure
+              label="Events waiting to send"
+              value={formatCount(overview.data.unpublishedEvents)}
+              hint="In the outbox"
               href="/staff/events"
               attention={overview.data.unpublishedEvents > 50}
             />
-            <Tile label="Active schedules" value={overview.data.activeSchedules} />
+            <Figure
+              label="Active schedules"
+              value={formatCount(overview.data.activeSchedules)}
+              hint="Standing orders"
+            />
           </div>
 
-          <div className="mb-6 grid gap-6 lg:grid-cols-2">
+          <div className="mb-8 grid gap-6 lg:grid-cols-2">
             <Panel title="Customer money held" description="What the bank owes its customers, per currency">
               {overview.data.customerDeposits.length === 0 ? (
                 <EmptyState title="No deposits yet" />
               ) : (
                 <ul className="divide-y divide-rule">
                   {overview.data.customerDeposits.map((money) => (
-                    <li key={money.currency} className="flex items-center justify-between px-5 py-3">
-                      <span className="font-mono text-xs text-muted">{money.currency}</span>
-                      <Amount value={money} className="text-[0.9375rem] font-semibold" />
+                    <li key={money.currency} className="flex items-center justify-between px-5 py-3.5">
+                      <span className="text-sm text-muted">{money.currency}</span>
+                      <Amount value={money} className="text-lg font-semibold tracking-tight" />
                     </li>
                   ))}
                 </ul>
@@ -112,7 +134,8 @@ export function OverviewView() {
       )}
 
       <Panel
-        title="Waiting for review"
+        title="Needs a decision"
+        description="The oldest held payments first"
         actions={
           <Button asChild variant="ghost" size="sm">
             <Link href="/staff/reviews">Open queue</Link>
@@ -129,7 +152,7 @@ export function OverviewView() {
             description="Payments flagged by the fraud rules will appear here."
           />
         ) : (
-          <TransactionsTable transactions={reviews.data.items.slice(0, 5)} />
+          <ReviewList transactions={reviews.data.items.slice(0, 3)} />
         )}
       </Panel>
     </>

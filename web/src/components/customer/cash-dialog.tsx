@@ -144,7 +144,7 @@ export function CashDialog({ kind, account, trigger }: { kind: Kind; account: Ac
               ]}
             />
           )}
-          <div className="flex items-center justify-between rounded-md bg-sunken px-3 py-2.5 text-[0.8125rem]">
+          <div className="flex items-center justify-between rounded-md bg-sunken px-3 py-2.5 text-sm">
             <span className="text-muted">{account.name}</span>
             <span>
               Balance <Amount value={account.balance} className="font-medium" />
@@ -161,7 +161,7 @@ export function CashDialog({ kind, account, trigger }: { kind: Kind; account: Ac
             />
           </Field>
           {byCard ? (
-            <div className="flex gap-2.5 rounded-md border border-rule px-3 py-2.5 text-[0.8125rem] text-ink-soft">
+            <div className="flex gap-2.5 rounded-md border border-rule px-3 py-2.5 text-sm text-ink-soft">
               <CreditCard className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden="true" />
               <p>
                 Use Stripe&apos;s test card <span className="font-mono text-ink">4242 4242 4242 4242</span>,

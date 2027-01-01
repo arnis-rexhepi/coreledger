@@ -1,9 +1,10 @@
+import type { Route } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { currentTheme } from "@/lib/server/theme";
 
-const COLUMNS = [
+const COLUMNS: { title: string; links: { href: Route; label: string }[] }[] = [
   {
     title: "Product",
     links: [
@@ -26,7 +27,7 @@ const COLUMNS = [
       { href: "/legal/terms", label: "Terms" },
     ],
   },
-] as const;
+];
 
 /** The footer of the public website. */
 export async function SiteFooter() {
@@ -36,7 +37,7 @@ export async function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="max-w-xs">
           <Logo />
-          <p className="mt-3 text-[0.8125rem] leading-relaxed text-muted">
+          <p className="mt-3 text-sm leading-relaxed text-muted">
             A double-entry banking ledger with transfers, currency exchange, fraud review and a full audit
             trail. A demonstration system: no real money is held or moved.
           </p>
@@ -47,7 +48,7 @@ export async function SiteFooter() {
             <ul className="mt-3 space-y-2">
               {column.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href as never} className="text-[0.8125rem] text-muted hover:text-ink">
+                  <Link href={link.href} className="text-sm text-muted hover:text-ink">
                     {link.label}
                   </Link>
                 </li>

@@ -95,6 +95,9 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
       # Checks the sign-in tokens of inbox requests against the ledger API's public keys.
       LEDGER_JWKS_URI: http://ledger-api:8080/.well-known/jwks.json
+    ports:
+      # Lets a web app running outside Docker (pnpm dev) reach the inbox at NOTIFICATIONS_URL.
+      - "127.0.0.1:${NOTIFICATIONS_PORT:-8081}:8081"
     depends_on:
       postgres:
         condition: service_healthy

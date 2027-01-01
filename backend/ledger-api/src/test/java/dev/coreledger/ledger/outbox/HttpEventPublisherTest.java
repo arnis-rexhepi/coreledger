@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sun.net.httpserver.HttpServer;
+import dev.coreledger.events.EventHeaders;
 import dev.coreledger.ledger.config.CoreLedgerProperties;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -28,7 +29,7 @@ class HttpEventPublisherTest {
     void startServer() throws Exception {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/internal/events", exchange -> {
-            received.put("secret", exchange.getRequestHeaders().getFirst("X-Events-Secret"));
+            received.put("secret", exchange.getRequestHeaders().getFirst(EventHeaders.HTTP_SECRET));
             received.put("id", exchange.getRequestHeaders().getFirst("ce-id"));
             received.put("type", exchange.getRequestHeaders().getFirst("ce-type"));
             received.put("body", new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));

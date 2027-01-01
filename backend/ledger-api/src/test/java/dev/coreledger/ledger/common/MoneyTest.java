@@ -24,12 +24,6 @@ class MoneyTest {
         assertThat(Money.parsePositive("12.300", EUR).minorUnits()).isEqualTo(1230);
     }
 
-    @Test
-    void addsWithoutFloatingPointErrors() {
-        Money sum = Money.parsePositive("0.10", EUR).plus(Money.parsePositive("0.20", EUR));
-        assertThat(sum.toPlainString()).isEqualTo("0.30");
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"0", "-5.00", "1.005", "abc", "", "1e3", "1000000000.01"})
     void rejectsInvalidAmounts(String input) {
@@ -44,18 +38,5 @@ class MoneyTest {
         assertThat(Money.fromDecimal(new BigDecimal("1.135"), EUR, RoundingMode.HALF_EVEN)
                         .minorUnits())
                 .isEqualTo(114);
-    }
-
-    @Test
-    void refusesToMixCurrencies() {
-        Money eur = Money.ofMinor(100, "EUR");
-        Money usd = Money.ofMinor(100, "USD");
-        assertThatThrownBy(() -> eur.plus(usd)).isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void detectsOverflowInsteadOfWrappingAround() {
-        Money huge = Money.ofMinor(Long.MAX_VALUE, "EUR");
-        assertThatThrownBy(() -> huge.plus(Money.ofMinor(1, "EUR"))).isInstanceOf(ArithmeticException.class);
     }
 }

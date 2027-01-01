@@ -24,6 +24,7 @@ import java.util.Currency;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -121,6 +122,7 @@ public class AccountService {
                 account.getName());
     }
 
+    /** A customer's accounts, oldest first. */
     @Transactional(readOnly = true)
     public List<AccountDto> listForCustomer(UUID customerId) {
         return accounts.findByCustomerIdOrderByCreatedAtAscIdAsc(customerId).stream()
@@ -145,18 +147,13 @@ public class AccountService {
 
     // Anyone can sign in as the shared demo staff member, so it may only open demo customers' accounts.
     private boolean staffMayOpen(AuthenticatedUser staff, Account account) {
-        boolean demoStaff = users.findById(staff.id()).map(User::isDemo).orElse(false);
-        return !demoStaff
-                || users.findById(account.getCustomerId()).map(User::isDemo).orElse(false);
+        return !users.isDemo(staff.id()) || users.isDemo(account.getCustomerId());
     }
 
     /** Confirms who owns an account number before sending money to it. */
     @Transactional(readOnly = true)
     public AccountLookupDto lookup(String accountNumber) {
-        Account account = AccountNumbers.normalize(accountNumber)
-                .flatMap(accounts::findByAccountNumber)
-                .filter(a -> a.getKind() == AccountKind.CUSTOMER)
-                .orElseThrow(() -> ApiException.notFound("Account"));
+        Account account = accounts.requireCustomerAccount(accountNumber, "Account");
         String holder =
                 users.findById(account.getCustomerId()).map(User::getFullName).orElse("");
         return new AccountLookupDto(
@@ -173,6 +170,7 @@ public class AccountService {
                 accountId, AuditAction.ACCOUNT_FROZEN, reason, (account, now) -> account.freeze(reason, now));
     }
 
+    /** Lets money move on a frozen account again. */
     @Transactional
     public AccountDto unfreeze(UUID accountId, String reason) {
         return changeStatus(accountId, AuditAction.ACCOUNT_UNFROZEN, reason, (account, now) -> account.unfreeze(now));
@@ -210,16 +208,18 @@ public class AccountService {
         return toDto(account);
     }
 
+    /** The account as the API shows it, with its current balance. */
     public AccountDto toDto(Account account) {
         return AccountDto.of(account, risk.spentToday(account));
     }
 
-    private AccountDto changeStatus(UUID accountId, AuditAction action, String reason, StatusChange change) {
+    private AccountDto changeStatus(
+            UUID accountId, AuditAction action, String reason, BiConsumer<Account, Instant> change) {
         // Locked like a transfer would, so a status change can't interleave with money moving.
         Account account = lock(accountId);
         AccountStatus previous = account.getStatus();
         Instant now = clock.instant();
-        change.apply(account, now);
+        change.accept(account, now);
         outbox.append(new AccountStatusChanged(
                 account.getId(),
                 account.getAccountNumber(),
@@ -255,10 +255,5 @@ public class AccountService {
             result.append(' ').append(Character.toUpperCase(parts[i].charAt(0))).append('.');
         }
         return result.toString();
-    }
-
-    @FunctionalInterface
-    private interface StatusChange {
-        void apply(Account account, Instant now);
     }
 }

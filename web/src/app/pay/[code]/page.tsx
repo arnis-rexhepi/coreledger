@@ -6,7 +6,7 @@ import { PayRequestForm } from "@/components/customer/pay-request-form";
 import { Amount } from "@/components/money";
 import { Button } from "@/components/ui/button";
 import type { PublicPaymentRequest } from "@/lib/api/types";
-import { formatDate } from "@/lib/format";
+import { formatDate, initials } from "@/lib/format";
 import { isStaff } from "@/lib/roles";
 import { clientFromHeaders } from "@/lib/server/request";
 import { getSession } from "@/lib/server/session";
@@ -45,16 +45,22 @@ export default async function PayPage({ params }: Props) {
   if (session.kind === "expired") redirect(`/api/session/refresh?next=${encodeURIComponent(path)}`);
 
   return (
-    <section className="rounded-lg border border-rule bg-surface shadow-card">
-      <div className="border-b border-rule px-6 py-6 text-center">
-        <p className="text-sm text-muted">{request.requesterName} is asking for</p>
+    <section className="rounded-xl border border-rule bg-surface shadow-pop">
+      <div className="border-b border-rule px-6 py-8 text-center sm:px-8">
+        <span
+          className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand"
+          aria-hidden="true"
+        >
+          {initials(request.requesterName)}
+        </span>
+        <p className="mt-4 text-muted">{request.requesterName} is asking for</p>
         <Amount
           value={request.amount}
-          className="mt-1 block text-[2.25rem] leading-tight font-semibold tracking-tight"
+          className="mt-2 block text-5xl leading-none font-semibold tracking-[-0.03em]"
         />
-        {request.note && <p className="mt-2 text-sm text-ink-soft">&ldquo;{request.note}&rdquo;</p>}
+        {request.note && <p className="mt-4 text-ink-soft">&ldquo;{request.note}&rdquo;</p>}
       </div>
-      <div className="px-6 py-6">
+      <div className="px-6 py-6 sm:px-8">
         {request.status !== "OPEN" ? (
           <p className="text-center text-sm text-muted">{CLOSED_TEXT[request.status]}</p>
         ) : session.kind === "anonymous" ? (

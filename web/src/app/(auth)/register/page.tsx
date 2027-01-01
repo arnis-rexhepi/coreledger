@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AuthHeading } from "@/components/auth/auth-heading";
 import { RegisterForm } from "@/components/auth/register-form";
 import { getSession, homeFor, safeNextPath } from "@/lib/server/session";
 
@@ -17,8 +18,7 @@ export default async function RegisterPage({ searchParams }: Props) {
 
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight">Open an account</h1>
-      <p className="mt-1 text-sm text-muted">
+      <AuthHeading title="Open an account">
         Already a customer?{" "}
         <Link
           href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
@@ -26,7 +26,7 @@ export default async function RegisterPage({ searchParams }: Props) {
         >
           Sign in
         </Link>
-      </p>
+      </AuthHeading>
       <div className="mt-8">
         <RegisterForm next={next} />
       </div>

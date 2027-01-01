@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AuthHeading } from "@/components/auth/auth-heading";
 import { SignInFlow } from "@/components/auth/sign-in-flow";
 import { serverEnv } from "@/lib/server/env";
 import { getSession, homeFor, safeNextPath } from "@/lib/server/session";
@@ -19,8 +20,7 @@ export default async function LoginPage({ searchParams }: Props) {
   const next = params.next ? safeNextPath(params.next, "") || undefined : undefined;
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight">Sign in</h1>
-      <p className="mt-1 text-sm text-muted">
+      <AuthHeading title="Sign in">
         New here?{" "}
         <Link
           href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"}
@@ -28,12 +28,12 @@ export default async function LoginPage({ searchParams }: Props) {
         >
           Open an account
         </Link>
-      </p>
+      </AuthHeading>
       <div className="mt-8">
         <SignInFlow portal="customer" next={next} expired={params.expired === "1"} />
       </div>
       {(demo.customer || demo.staff) && (
-        <p className="mt-8 border-t border-rule pt-5 text-[0.8125rem] text-muted">
+        <p className="mt-8 border-t border-rule pt-6 text-sm text-muted">
           Just looking around?{" "}
           <Link href="/demo" className="font-medium text-brand hover:underline">
             Try the live demo

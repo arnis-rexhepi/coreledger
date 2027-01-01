@@ -1,9 +1,7 @@
 package dev.coreledger.ledger.transaction;
 
 import dev.coreledger.ledger.account.Account;
-import dev.coreledger.ledger.account.AccountKind;
 import dev.coreledger.ledger.account.AccountLocker;
-import dev.coreledger.ledger.account.AccountNumbers;
 import dev.coreledger.ledger.account.AccountRepository;
 import dev.coreledger.ledger.account.SystemRole;
 import dev.coreledger.ledger.audit.AuditAction;
@@ -84,7 +82,7 @@ public class TransactionService {
         String fingerprint =
                 IdempotencyService.fingerprint("DEPOSIT", command.accountId(), command.amount(), command.description());
         return idempotency.execute(actor.id(), command.idempotencyKey(), fingerprint, () -> {
-            Account account = findOwned(actor, command.accountId());
+            Account account = accounts.requireOwned(command.accountId(), actor.id());
             Money amount = Money.parsePositive(command.amount(), Currency.getInstance(account.getCurrency()));
             Account cash = systemAccount(SystemRole.CASH, account.getCurrency());
 
@@ -92,23 +90,8 @@ public class TransactionService {
             Account target = locked.get(account.getId());
             target.requireActive();
 
-            LedgerTransaction transaction = LedgerTransaction.start(
-                    TransactionType.DEPOSIT,
-                    amount,
-                    cash.getId(),
-                    target.getId(),
-                    command.description(),
-                    actor.id(),
-                    now());
-            transactions.save(transaction);
-            poster.post(
-                    transaction,
-                    List.of(
-                            Posting.debit(locked.get(cash.getId()), amount.minorUnits()),
-                            Posting.credit(target, amount.minorUnits())));
-            transaction.complete(now());
-
-            outbox.append(TransactionEvents.completed(transaction, cash, target));
+            LedgerTransaction transaction =
+                    bookDeposit(locked.get(cash.getId()), target, amount, command.description(), actor.id());
             audit.record(AuditAction.DEPOSIT, "TRANSACTION", transaction.getId(), details(transaction, null, target));
             return transaction;
         });
@@ -150,28 +133,32 @@ public class TransactionService {
             SystemRole from,
             String description,
             Map<String, ?> extraDetails) {
-        Account account = accounts.findById(accountId)
-                .filter(found -> found.isOwnedBy(customer.getId()))
-                .orElseThrow(() -> ApiException.notFound("Account"));
+        Account account = accounts.requireOwned(accountId, customer.getId());
         Account bank = systemAccount(from, account.getCurrency());
         Map<UUID, Account> locked = lockCustomersThenSystem(List.of(account), List.of(bank));
         Account target = locked.get(account.getId());
 
-        LedgerTransaction transaction = LedgerTransaction.start(
-                TransactionType.DEPOSIT, amount, bank.getId(), target.getId(), description, customer.getId(), now());
-        transactions.save(transaction);
-        poster.post(
-                transaction,
-                List.of(
-                        Posting.debit(locked.get(bank.getId()), amount.minorUnits()),
-                        Posting.credit(target, amount.minorUnits())));
-        transaction.complete(now());
-
-        outbox.append(TransactionEvents.completed(transaction, bank, target));
+        LedgerTransaction transaction =
+                bookDeposit(locked.get(bank.getId()), target, amount, description, customer.getId());
         Map<String, Object> details = details(transaction, null, target);
         details.put("transactionId", transaction.getId().toString());
         extraDetails.forEach((key, value) -> details.put(key, String.valueOf(value)));
         audit.recordFor(customer, AuditAction.DEPOSIT, details);
+        return transaction;
+    }
+
+    // Books money moving from one of the bank's own accounts into a customer's, both already locked,
+    // and announces it. Callers check the account and write their own audit entry.
+    private LedgerTransaction bookDeposit(
+            Account bank, Account target, Money amount, String description, UUID initiatedBy) {
+        LedgerTransaction transaction = LedgerTransaction.start(
+                TransactionType.DEPOSIT, amount, bank.getId(), target.getId(), description, initiatedBy, now());
+        transactions.save(transaction);
+        poster.post(
+                transaction,
+                List.of(Posting.debit(bank, amount.minorUnits()), Posting.credit(target, amount.minorUnits())));
+        transaction.complete(now());
+        outbox.append(TransactionEvents.completed(transaction, bank, target));
         return transaction;
     }
 
@@ -181,7 +168,7 @@ public class TransactionService {
         String fingerprint = IdempotencyService.fingerprint(
                 "WITHDRAWAL", command.accountId(), command.amount(), command.description());
         return idempotency.execute(actor.id(), command.idempotencyKey(), fingerprint, () -> {
-            Account account = findOwned(actor, command.accountId());
+            Account account = accounts.requireOwned(command.accountId(), actor.id());
             Money amount = Money.parsePositive(command.amount(), Currency.getInstance(account.getCurrency()));
             Account cash = systemAccount(SystemRole.CASH, account.getCurrency());
 
@@ -209,8 +196,9 @@ public class TransactionService {
                 command.amount(),
                 command.description());
         return idempotency.execute(actor.id(), command.idempotencyKey(), fingerprint, () -> {
-            Account source = findOwned(actor, command.sourceAccountId());
-            Account destination = findCustomerAccountByNumber(command.destinationAccountNumber());
+            Account source = accounts.requireOwned(command.sourceAccountId(), actor.id());
+            Account destination =
+                    accounts.requireCustomerAccount(command.destinationAccountNumber(), "Destination account");
             if (source.getId().equals(destination.getId())) {
                 throw new ApiException(ErrorCode.SAME_ACCOUNT, "Pick a different account to send money to");
             }
@@ -243,8 +231,8 @@ public class TransactionService {
         String fingerprint = IdempotencyService.fingerprint(
                 "EXCHANGE", command.sourceAccountId(), command.destinationAccountId(), command.amount());
         return idempotency.execute(actor.id(), command.idempotencyKey(), fingerprint, () -> {
-            Account source = findOwned(actor, command.sourceAccountId());
-            Account destination = findOwned(actor, command.destinationAccountId());
+            Account source = accounts.requireOwned(command.sourceAccountId(), actor.id());
+            Account destination = accounts.requireOwned(command.destinationAccountId(), actor.id());
             Money amount = Money.parsePositive(command.amount(), Currency.getInstance(source.getCurrency()));
             ExchangeRateService.Quote quote =
                     exchangeRates.quote(amount, Currency.getInstance(destination.getCurrency()));
@@ -344,21 +332,6 @@ public class TransactionService {
                 locker.lockAll(customerAccounts.stream().map(Account::getId).toList()));
         locked.putAll(locker.lockAll(systemAccounts.stream().map(Account::getId).toList()));
         return locked;
-    }
-
-    // Only the owner may move money in or out, staff included. Other people get the same answer as
-    // "doesn't exist", so nobody can probe for accounts that aren't theirs.
-    private Account findOwned(AuthenticatedUser actor, UUID accountId) {
-        return accounts.findById(accountId)
-                .filter(account -> account.isOwnedBy(actor.id()))
-                .orElseThrow(() -> ApiException.notFound("Account"));
-    }
-
-    private Account findCustomerAccountByNumber(String accountNumber) {
-        return AccountNumbers.normalize(accountNumber)
-                .flatMap(accounts::findByAccountNumber)
-                .filter(account -> account.getKind() == AccountKind.CUSTOMER)
-                .orElseThrow(() -> ApiException.notFound("Destination account"));
     }
 
     private Account systemAccount(SystemRole role, String currency) {

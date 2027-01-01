@@ -154,7 +154,7 @@ export function ContactsPanel() {
       ) : payees.isError ? (
         <ErrorState error={payees.error} onRetry={() => payees.refetch()} />
       ) : payees.data.length === 0 ? (
-        <p className="px-5 py-6 text-[0.8125rem] text-muted">
+        <p className="px-5 py-6 text-sm text-muted">
           No contacts yet. After you pay someone, you can save them here so next time is one click.
         </p>
       ) : (

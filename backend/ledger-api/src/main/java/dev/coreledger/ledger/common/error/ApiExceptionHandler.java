@@ -1,7 +1,6 @@
 package dev.coreledger.ledger.common.error;
 
 import jakarta.validation.ConstraintViolationException;
-import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -107,8 +106,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     static ProblemDetail problem(ErrorCode code, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(code.status(), detail);
         problem.setTitle(code.title());
-        problem.setType(URI.create(
-                "https://coreledger.dev/problems/" + code.name().toLowerCase().replace('_', '-')));
+        problem.setType(ProblemResponses.type(code));
         problem.setProperty("code", code.name());
         return problem;
     }

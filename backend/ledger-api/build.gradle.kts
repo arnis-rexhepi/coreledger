@@ -31,7 +31,6 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.testcontainers.redpanda)
     testImplementation(libs.awaitility)
-    testImplementation(libs.archunit)
     testRuntimeOnly(libs.junit.launcher)
 }
 

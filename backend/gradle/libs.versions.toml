@@ -8,7 +8,6 @@ stripe = "35.0.0"
 spotless = "8.12.0"
 palantir-java-format = "2.103.0"
 awaitility = "4.4.1"
-archunit = "1.5.1"
 
 [libraries]
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -34,13 +33,11 @@ stripe-java = { module = "com.stripe:stripe-java", version.ref = "stripe" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
 spring-boot-starter-security-test = { module = "org.springframework.boot:spring-boot-starter-security-test" }
-spring-boot-starter-kafka-test = { module = "org.springframework.boot:spring-boot-starter-kafka-test" }
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 testcontainers-junit = { module = "org.testcontainers:testcontainers-junit-jupiter" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 testcontainers-redpanda = { module = "org.testcontainers:testcontainers-redpanda" }
 awaitility = { module = "org.awaitility:awaitility", version.ref = "awaitility" }
-archunit = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
 [plugins]

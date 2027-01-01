@@ -1,52 +1,65 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { MARK } from "@/lib/brand";
+import { cn } from "@/lib/utils";
 
-// A worked example of double entry, shown beside the sign-in form.
-const POSTING = [
-  { account: "Ana Lopez · Main account", amount: "−42.50" },
-  { account: "Ben Carter · Main account", amount: "+42.50" },
+// A sample account, so the panel shows what the app looks like once you're in.
+const ACTIVITY = [
+  { label: "Salary · Northwind Design", amount: "+€3,450.00", incoming: true },
+  { label: "Ben Carter · Dinner on Friday", amount: "−€42.50", incoming: false },
+  { label: "Exchanged EUR to USD", amount: "−€100.00", incoming: false },
 ];
 
-/** Two-column layout for sign-in and sign-up: the form on the right, a quiet brand panel on the left. */
+/** Two-column layout for sign-in and sign-up: a cobalt brand panel on the left, the form on the right. */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-night p-10 text-white lg:flex">
-        <Link href="/" className="w-fit [&_span]:text-white">
-          <Logo />
+      <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-cobalt p-10 text-white lg:flex xl:p-14">
+        {/* The logo's ring, drawn large as a quiet background shape. */}
+        <svg
+          viewBox="0 0 24 24"
+          className="absolute -right-48 -bottom-48 -z-10 size-[40rem] text-white/10"
+          aria-hidden="true"
+        >
+          <path
+            d={MARK.ring}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={MARK.ringWidth}
+            strokeLinecap="round"
+          />
+          <circle cx="12" cy="12" r={MARK.dotRadius} fill="currentColor" />
+        </svg>
+
+        <Link href="/" className="w-fit">
+          <Logo tone="brand" />
         </Link>
 
-        <div className="max-w-sm">
-          <p className="text-[0.6875rem] font-medium tracking-[0.14em] text-white/45 uppercase">
-            Journal entry
+        <div className="max-w-md">
+          <p className="text-4xl leading-[1.08] font-semibold tracking-[-0.03em] text-balance">
+            Money that adds up, every single time.
           </p>
-          <div className="mt-4 rounded-lg border border-white/10 bg-white/[0.03]">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-xs text-white/55">
-              <span>Transfer</span>
-              <span className="font-mono">EUR</span>
-            </div>
-            {POSTING.map((line) => (
-              <div
-                key={line.account}
-                className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-[0.8125rem]"
-              >
-                <span className="text-white/80">{line.account}</span>
-                <span className="figures font-mono text-white">{line.amount}</span>
-              </div>
-            ))}
-            <div className="flex items-center justify-between px-4 py-3 text-[0.8125rem]">
-              <span className="text-white/45">Sum of entries</span>
-              <span className="figures font-mono text-mint">0.00</span>
-            </div>
-          </div>
-          <p className="mt-6 text-sm leading-relaxed text-white/60">
-            Every movement of money is written as entries that add up to zero. Balances are derived from them,
-            so the books can always be checked.
-          </p>
+          <figure className="mt-10 rounded-xl bg-surface p-5 text-ink shadow-pop" aria-hidden="true">
+            <figcaption className="flex items-center justify-between text-sm text-muted">
+              <span>Main account</span>
+              <span className="text-xs font-medium">EUR</span>
+            </figcaption>
+            <p className="figures mt-1 text-3xl font-semibold tracking-tight">€10,921.32</p>
+            <ul className="mt-5 divide-y divide-rule border-t border-rule">
+              {ACTIVITY.map((line) => (
+                <li key={line.label} className="flex items-center justify-between gap-4 py-2.5 text-sm">
+                  <span className="truncate text-ink-soft">{line.label}</span>
+                  <span className={cn("figures font-medium", line.incoming ? "text-credit" : "text-ink")}>
+                    {line.amount}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </figure>
         </div>
 
-        <p className="text-xs text-white/35">Demo system. All money is simulated.</p>
+        <p className="text-sm text-white/70">Demo system. All money is simulated.</p>
       </aside>
 
       <main className="flex flex-col bg-surface">
@@ -55,8 +68,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             <Logo />
           </Link>
         </div>
-        <div className="flex flex-1 items-center justify-center px-6 py-10">
-          <div className="w-full max-w-[22rem]">{children}</div>
+        <div className="flex flex-1 items-center justify-center px-6 py-12">
+          <div className="w-full max-w-sm">{children}</div>
         </div>
       </main>
     </div>

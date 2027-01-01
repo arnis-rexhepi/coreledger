@@ -21,7 +21,7 @@ export function QrCode({ value, label, className }: { value: string; label: stri
       className={className}
     >
       <rect width={size} height={size} fill="#ffffff" />
-      <path d={path} fill="#151b1a" />
+      <path d={path} fill="#111318" />
     </svg>
   );
 }

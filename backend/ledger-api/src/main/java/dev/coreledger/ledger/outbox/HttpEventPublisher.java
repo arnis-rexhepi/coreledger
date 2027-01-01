@@ -18,9 +18,6 @@ import org.springframework.web.client.RestClient;
 @ConditionalOnProperty(name = "coreledger.events.transport", havingValue = "HTTP")
 public class HttpEventPublisher implements EventPublisher {
 
-    /** Header carrying the secret shared with the notification service. */
-    static final String SECRET_HEADER = "X-Events-Secret";
-
     private final RestClient client;
     private final String secret;
 
@@ -45,7 +42,7 @@ public class HttpEventPublisher implements EventPublisher {
         // Throws for any non-2xx answer, which leaves the event in the outbox for the next attempt.
         client.post()
                 .contentType(MediaType.APPLICATION_JSON)
-                .header(SECRET_HEADER, secret)
+                .header(EventHeaders.HTTP_SECRET, secret)
                 .header(EventHeaders.HTTP_EVENT_ID, event.getId().toString())
                 .header(EventHeaders.HTTP_EVENT_TYPE, event.getEventType())
                 .header(EventHeaders.HTTP_OCCURRED_AT, event.getCreatedAt().toString())

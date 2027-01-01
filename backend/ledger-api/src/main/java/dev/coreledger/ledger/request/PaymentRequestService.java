@@ -75,14 +75,13 @@ public class PaymentRequestService {
     @Transactional
     public PaymentRequestDto create(AuthenticatedUser actor, CreatePaymentRequest body) {
         requireCustomer(actor);
-        Account account = accounts.findById(body.accountId())
-                .filter(found -> found.isOwnedBy(actor.id()))
-                .orElseThrow(() -> ApiException.notFound("Account"));
+        Account account = accounts.requireOwned(body.accountId(), actor.id());
         account.requireActive();
         Money amount = Money.parsePositive(body.amount(), Currency.getInstance(account.getCurrency()));
         if (requests.countByRequesterIdAndStatus(actor.id(), PaymentRequestStatus.OPEN) >= MAX_OPEN_REQUESTS) {
             throw new ApiException(
-                    ErrorCode.VALIDATION_FAILED, "You can have up to 20 open requests. Cancel one to make another.");
+                    ErrorCode.VALIDATION_FAILED,
+                    "You can have up to " + MAX_OPEN_REQUESTS + " open requests. Cancel one to make another.");
         }
         PaymentRequest request =
                 requests.save(PaymentRequest.create(actor.id(), account.getId(), amount, body.note(), clock.instant()));

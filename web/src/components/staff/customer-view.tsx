@@ -143,11 +143,7 @@ export function CustomerView({ id }: { id: string }) {
   return (
     <>
       <PageHeader
-        eyebrow={
-          <Link href="/staff/customers" className="hover:text-ink">
-            Customers
-          </Link>
-        }
+        back={{ href: "/staff/customers", label: "Customers" }}
         title={profile.fullName}
         description={profile.email}
         actions={

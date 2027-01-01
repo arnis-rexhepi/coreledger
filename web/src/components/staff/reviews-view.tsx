@@ -5,17 +5,13 @@ import { useState } from "react";
 import { PageHeader, Panel } from "@/components/layout-parts";
 import { Pagination } from "@/components/pagination";
 import { EmptyState, ErrorState, RowsSkeleton } from "@/components/states";
-import { Button } from "@/components/ui/button";
-import type { Transaction } from "@/lib/api/types";
 import { useReviewQueue } from "@/lib/queries";
-import { ReviewDialog, type Decision } from "./review-dialog";
-import { TransactionsTable } from "./transactions-table";
+import { ReviewList } from "./review-list";
 
 /** Payments the fraud rules held back, oldest first, waiting for a person to decide. */
 export function ReviewsView() {
   const [page, setPage] = useState(0);
   const reviews = useReviewQueue(page);
-  const [selected, setSelected] = useState<{ transaction: Transaction; decision: Decision } | null>(null);
 
   return (
     <>
@@ -36,24 +32,7 @@ export function ReviewsView() {
           />
         ) : (
           <>
-            <TransactionsTable
-              transactions={reviews.data.items}
-              dimmed={reviews.isPlaceholderData}
-              actions={(transaction) => (
-                <div className="flex justify-end gap-1.5">
-                  <Button
-                    size="sm"
-                    variant="danger-outline"
-                    onClick={() => setSelected({ transaction, decision: "reject" })}
-                  >
-                    Return
-                  </Button>
-                  <Button size="sm" onClick={() => setSelected({ transaction, decision: "approve" })}>
-                    Release
-                  </Button>
-                </div>
-              )}
-            />
+            <ReviewList transactions={reviews.data.items} dimmed={reviews.isPlaceholderData} />
             <Pagination
               page={reviews.data.page}
               totalPages={reviews.data.totalPages}
@@ -64,11 +43,6 @@ export function ReviewsView() {
           </>
         )}
       </Panel>
-      <ReviewDialog
-        transaction={selected?.transaction ?? null}
-        decision={selected?.decision ?? "approve"}
-        onClose={() => setSelected(null)}
-      />
     </>
   );
 }

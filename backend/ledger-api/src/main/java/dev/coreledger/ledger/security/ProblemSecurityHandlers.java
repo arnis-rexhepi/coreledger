@@ -1,10 +1,11 @@
 package dev.coreledger.ledger.security;
 
+import dev.coreledger.ledger.common.error.ErrorCode;
+import dev.coreledger.ledger.common.error.ProblemResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
+import java.util.Map;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -19,27 +20,14 @@ public class ProblemSecurityHandlers implements AuthenticationEntryPoint, Access
     public void commence(
             HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
             throws IOException {
-        write(response, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Authentication required", "Please sign in again");
+        response.setHeader("WWW-Authenticate", "Bearer");
+        ProblemResponses.write(response, ErrorCode.UNAUTHENTICATED, "Please sign in again", Map.of());
     }
 
     @Override
     public void handle(
             HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException)
             throws IOException {
-        write(response, HttpStatus.FORBIDDEN, "FORBIDDEN", "Not allowed", "You are not allowed to do this");
-    }
-
-    private static void write(HttpServletResponse response, HttpStatus status, String code, String title, String detail)
-            throws IOException {
-        response.setStatus(status.value());
-        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        if (status == HttpStatus.UNAUTHORIZED) {
-            response.setHeader("WWW-Authenticate", "Bearer");
-        }
-        // Static text only, so building the JSON by hand is safe here.
-        response.getWriter()
-                .write(
-                        "{\"type\":\"https://coreledger.dev/problems/%s\",\"title\":\"%s\",\"status\":%d,\"detail\":\"%s\",\"code\":\"%s\"}"
-                                .formatted(code.toLowerCase().replace('_', '-'), title, status.value(), detail, code));
+        ProblemResponses.write(response, ErrorCode.FORBIDDEN, "You are not allowed to do this", Map.of());
     }
 }

@@ -1,12 +1,12 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, CheckCircle2, Clock3 } from "lucide-react";
+import { CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { DetailList, PageHeader, Panel } from "@/components/layout-parts";
 import { AccountNumber, Amount } from "@/components/money";
-import { EmptyState, ErrorState, FormError } from "@/components/states";
+import { EmptyState, ErrorState, FormError, ResultState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, InputWithSuffix } from "@/components/ui/input";
@@ -334,35 +334,27 @@ function SendResult({
   const held = transaction.status === "PENDING_REVIEW";
   return (
     <Panel bodyClassName="px-6 py-10 text-center">
-      {held ? (
-        <Clock3 className="mx-auto size-8 text-warning" aria-hidden="true" />
-      ) : (
-        <CheckCircle2 className="mx-auto size-8 text-credit" aria-hidden="true" />
-      )}
-      <h2 className="mt-4 text-lg font-semibold tracking-tight">{held ? "Payment on hold" : "Money sent"}</h2>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
-        {held ? (
+      <ResultState
+        tone={held ? "waiting" : "success"}
+        title={held ? "Payment on hold" : "Money sent"}
+        actions={
           <>
-            <Amount value={transaction.amount} className="font-medium text-ink" /> is set aside while we run a
-            routine check. It will be sent, or returned to you, shortly.
+            <Button variant="secondary" onClick={onAgain}>
+              Send another
+            </Button>
+            {transaction.source.accountId && (
+              <Button asChild>
+                <Link href={`/accounts/${transaction.source.accountId}`}>View account</Link>
+              </Button>
+            )}
           </>
-        ) : (
-          <>
-            <Amount value={transaction.amount} className="font-medium text-ink" /> is on its way to{" "}
-            {transaction.destination.holderName ?? "the recipient"}. It arrives instantly.
-          </>
-        )}
-      </p>
-      <div className="mt-6 flex justify-center gap-2">
-        <Button variant="secondary" onClick={onAgain}>
-          Send another
-        </Button>
-        {transaction.source.accountId && (
-          <Button asChild>
-            <Link href={`/accounts/${transaction.source.accountId}`}>View account</Link>
-          </Button>
-        )}
-      </div>
+        }
+      >
+        <Amount value={transaction.amount} className="font-medium text-ink" />{" "}
+        {held
+          ? "is set aside while we run a routine check. It will be sent, or returned to you, shortly."
+          : `is on its way to ${transaction.destination.holderName ?? "the recipient"}. It arrives instantly.`}
+      </ResultState>
       {!toOwnAccount && (
         <SaveContactPrompt accountNumber={recipient.accountNumber} holderName={recipient.holderName} />
       )}

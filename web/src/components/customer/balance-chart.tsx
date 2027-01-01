@@ -3,17 +3,15 @@
 import { format, parseISO } from "date-fns";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { BalancePoint } from "@/lib/api/types";
-import { formatMoney } from "@/lib/format";
+import { formatCompact, formatMoney } from "@/lib/format";
 
 type Point = { date: string; value: number; label: string };
-
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
 /**
  * End-of-day balance over time. Numbers are converted to floats only to place points on the
  * chart; every amount the user reads is formatted from the exact decimal string.
  */
-export function BalanceChart({ points }: { points: BalancePoint[] }) {
+export function BalanceChart({ points, compact = false }: { points: BalancePoint[]; compact?: boolean }) {
   const data: Point[] = points.map((point) => ({
     date: point.date,
     value: Number(point.balance.amount),
@@ -21,7 +19,7 @@ export function BalanceChart({ points }: { points: BalancePoint[] }) {
   }));
 
   return (
-    <div className="h-56 w-full" role="img" aria-label="Balance over time">
+    <div className={compact ? "h-32 w-full" : "h-56 w-full"} role="img" aria-label="Balance over time">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
           <defs>
@@ -32,6 +30,7 @@ export function BalanceChart({ points }: { points: BalancePoint[] }) {
           </defs>
           <CartesianGrid vertical={false} stroke="var(--rule)" strokeDasharray="0" />
           <XAxis
+            hide={compact}
             dataKey="date"
             tickLine={false}
             axisLine={false}
@@ -41,11 +40,14 @@ export function BalanceChart({ points }: { points: BalancePoint[] }) {
             tickMargin={8}
           />
           <YAxis
+            hide={compact}
+            // The small trend zooms in on the change; the full chart keeps zero in view.
+            domain={compact ? ["auto", "auto"] : undefined}
             tickLine={false}
             axisLine={false}
             width={44}
             tick={{ fill: "var(--faint)", fontSize: 11 }}
-            tickFormatter={(value: number) => compact.format(value)}
+            tickFormatter={formatCompact}
           />
           <Tooltip
             cursor={{ stroke: "var(--rule-strong)" }}
@@ -54,10 +56,8 @@ export function BalanceChart({ points }: { points: BalancePoint[] }) {
               if (!active || !point) return null;
               return (
                 <div className="rounded-md border border-rule bg-surface px-3 py-2 shadow-pop">
-                  <p className="text-[0.6875rem] text-muted">
-                    {format(parseISO(point.date), "EEE d MMM yyyy")}
-                  </p>
-                  <p className="figures text-[0.8125rem] font-semibold">{point.label}</p>
+                  <p className="text-xs text-muted">{format(parseISO(point.date), "EEE d MMM yyyy")}</p>
+                  <p className="figures text-sm font-semibold">{point.label}</p>
                 </div>
               );
             }}

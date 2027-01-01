@@ -41,7 +41,7 @@ public class EventIngestController {
     /** Handles one event. Duplicates are recognised by their id and ignored. */
     @PostMapping("/internal/events")
     public ResponseEntity<Void> receive(
-            @RequestHeader(name = "X-Events-Secret", required = false) String sentSecret,
+            @RequestHeader(name = EventHeaders.HTTP_SECRET, required = false) String sentSecret,
             @RequestHeader(EventHeaders.HTTP_EVENT_ID) UUID eventId,
             @RequestHeader(EventHeaders.HTTP_EVENT_TYPE) String eventType,
             @RequestBody String payload) {

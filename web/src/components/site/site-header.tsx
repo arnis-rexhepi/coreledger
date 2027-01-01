@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { getSession, homeFor } from "@/lib/server/session";
-import { SiteNav } from "./site-nav";
+import { SiteMenu, SiteNav } from "./site-nav";
 
-export const SITE_LINKS = [
+const SITE_LINKS = [
+  { href: "/#product", label: "Product" },
   { href: "/security", label: "Security" },
   { href: "/developers", label: "Developers" },
   { href: "/demo", label: "Live demo" },
@@ -37,6 +38,7 @@ export async function SiteHeader() {
               </Button>
             </>
           )}
+          <SiteMenu links={signedIn ? SITE_LINKS : [...SITE_LINKS, { href: "/login", label: "Sign in" }]} />
         </div>
       </div>
     </header>

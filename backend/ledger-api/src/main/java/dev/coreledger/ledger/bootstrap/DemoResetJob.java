@@ -18,7 +18,7 @@ class DemoResetJob {
     private final DemoReset reset;
     private final boolean schedulingEnabled;
 
-    DemoResetJob(DemoReset reset, @Value("${coreledger.scheduling.enabled:true}") boolean schedulingEnabled) {
+    DemoResetJob(DemoReset reset, @Value("${coreledger.scheduling.enabled}") boolean schedulingEnabled) {
         this.reset = reset;
         this.schedulingEnabled = schedulingEnabled;
     }

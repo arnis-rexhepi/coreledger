@@ -1,8 +1,6 @@
 package dev.coreledger.ledger.payee;
 
 import dev.coreledger.ledger.account.Account;
-import dev.coreledger.ledger.account.AccountKind;
-import dev.coreledger.ledger.account.AccountNumbers;
 import dev.coreledger.ledger.account.AccountRepository;
 import dev.coreledger.ledger.account.AccountService;
 import dev.coreledger.ledger.account.AccountStatus;
@@ -77,14 +75,7 @@ public class PayeeService {
                 .map(payee -> {
                     Account account = accountsById.get(payee.getAccountId());
                     User holder = holders.get(account.getCustomerId());
-                    return new PayeeDto(
-                            payee.getId(),
-                            payee.getNickname(),
-                            account.getAccountNumber(),
-                            AccountService.shortenName(holder == null ? "" : holder.getFullName()),
-                            account.getCurrency(),
-                            account.getStatus() == AccountStatus.ACTIVE,
-                            payee.getCreatedAt());
+                    return toDto(payee, account, holder == null ? "" : holder.getFullName());
                 })
                 .toList();
     }
@@ -127,10 +118,7 @@ public class PayeeService {
     @Transactional
     public PayeeDto create(AuthenticatedUser actor, CreatePayeeRequest request) {
         requireCustomer(actor);
-        Account account = AccountNumbers.normalize(request.accountNumber())
-                .flatMap(accounts::findByAccountNumber)
-                .filter(found -> found.getKind() == AccountKind.CUSTOMER)
-                .orElseThrow(() -> ApiException.notFound("Account"));
+        Account account = accounts.requireCustomerAccount(request.accountNumber(), "Account");
         if (account.isOwnedBy(actor.id())) {
             throw new ApiException(
                     ErrorCode.VALIDATION_FAILED, "Your own accounts are always listed, so they don't need saving");
@@ -139,7 +127,7 @@ public class PayeeService {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "This account is already in your contacts");
         }
         if (payees.countByCustomerId(actor.id()) >= MAX_PAYEES) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "You can save up to 50 contacts");
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "You can save up to " + MAX_PAYEES + " contacts");
         }
         Instant now = clock.instant();
         Payee payee = payees.save(new Payee(actor.id(), account.getId(), request.nickname(), now));
@@ -147,11 +135,16 @@ public class PayeeService {
                 AuditAction.PAYEE_SAVED, "PAYEE", payee.getId(), Map.of("accountNumber", account.getAccountNumber()));
         String holder =
                 users.findById(account.getCustomerId()).map(User::getFullName).orElse("");
+        return toDto(payee, account, holder);
+    }
+
+    // Shows only the holder's first name and initial, the same as the account lookup before a transfer.
+    private static PayeeDto toDto(Payee payee, Account account, String holderFullName) {
         return new PayeeDto(
                 payee.getId(),
                 payee.getNickname(),
                 account.getAccountNumber(),
-                AccountService.shortenName(holder),
+                AccountService.shortenName(holderFullName),
                 account.getCurrency(),
                 account.getStatus() == AccountStatus.ACTIVE,
                 payee.getCreatedAt());

@@ -62,13 +62,6 @@ public class IdempotencyRepository {
                 .update();
     }
 
-    public int deleteOlderThan(Instant cutoff) {
-        return jdbcClient
-                .sql("delete from idempotency_keys where created_at < :cutoff")
-                .param("cutoff", java.sql.Timestamp.from(cutoff))
-                .update();
-    }
-
     /** What we stored for a key the first time it was used. */
     public record StoredKey(String requestHash, UUID transactionId) {}
 }

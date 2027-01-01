@@ -58,7 +58,7 @@ export function TransactionDialog({
                   className="mt-0.5 block text-2xl font-semibold tracking-tight"
                 />
                 {transaction.counterAmount && (
-                  <p className="mt-0.5 text-[0.8125rem] text-muted">
+                  <p className="mt-0.5 text-sm text-muted">
                     Received <Amount value={transaction.counterAmount} /> at {transaction.exchangeRate}
                   </p>
                 )}
@@ -66,13 +66,13 @@ export function TransactionDialog({
               <TransactionStatusBadge status={transaction.status} />
             </div>
             {transaction.status === "PENDING_REVIEW" && (
-              <p className="mb-4 rounded-md bg-warning-soft px-3 py-2.5 text-[0.8125rem] text-ink-soft">
+              <p className="mb-4 rounded-md bg-warning-soft px-3 py-2.5 text-sm text-ink-soft">
                 This payment is on hold for a routine check. The money is set aside and will be sent, or
                 returned to you, once the check is done.
               </p>
             )}
             {transaction.status === "REJECTED" && (
-              <p className="mb-4 rounded-md bg-danger-soft px-3 py-2.5 text-[0.8125rem] text-ink-soft">
+              <p className="mb-4 rounded-md bg-danger-soft px-3 py-2.5 text-sm text-ink-soft">
                 This payment was not sent. The money was returned to your account.
                 {transaction.reviewNote && <> Note from the bank: “{transaction.reviewNote}”</>}
               </p>

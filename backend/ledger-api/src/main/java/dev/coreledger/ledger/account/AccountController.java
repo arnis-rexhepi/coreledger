@@ -117,12 +117,7 @@ public class AccountController {
                         direction.name(),
                         type == null ? List.of(TransactionType.values()) : List.of(type),
                         pageable);
-        return new PageResponse<>(
-                views.activity(account.getId(), rows.getContent()),
-                rows.getNumber(),
-                rows.getSize(),
-                rows.getTotalElements(),
-                rows.getTotalPages());
+        return PageResponse.ofAll(rows, content -> views.activity(account.getId(), content));
     }
 
     /** Closing balance for each of the last {@code days} days, for a chart. Days without activity repeat the previous balance. */

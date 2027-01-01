@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, Notice, RowsSkeleton } from "@/components/state
 import { Badge } from "@/components/ui/badge";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import type { ReconciliationReport } from "@/lib/api/types";
-import { formatDateTime } from "@/lib/format";
+import { formatCount, formatDateTime } from "@/lib/format";
 import { fromMinor } from "@/lib/money";
 import { useReconciliationRuns } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,7 @@ function RunDetail({ report }: { report: ReconciliationReport }) {
             {report.currencyTotals.map((total) => (
               <TR key={total.currency}>
                 <TD className="font-mono text-xs">{total.currency}</TD>
-                <TD className="figures text-right text-muted">{total.entries.toLocaleString("en-US")}</TD>
+                <TD className="figures text-right text-muted">{formatCount(total.entries)}</TD>
                 <TD
                   className={cn(
                     "figures text-right font-mono font-medium",
@@ -124,7 +124,7 @@ export function ReconciliationView() {
                     )}
                   >
                     <span>
-                      <span className="figures block text-[0.8125rem]">{formatDateTime(run.startedAt)}</span>
+                      <span className="figures block text-sm">{formatDateTime(run.startedAt)}</span>
                       <span className="text-xs text-muted">
                         {run.triggeredBy ?? "Scheduled"} · {duration(run)}
                       </span>

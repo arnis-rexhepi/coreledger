@@ -42,7 +42,7 @@ function keySet() {
 }
 
 /** Checks the token's signature against the API's public key. Returns null if it isn't valid. */
-export async function verifyAccessToken(token: string): Promise<SessionUser | null> {
+async function verifyAccessToken(token: string): Promise<SessionUser | null> {
   try {
     const { payload } = await jwtVerify(token, keySet(), {
       issuer: serverEnv().jwtIssuer,

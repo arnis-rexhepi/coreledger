@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ApiError, NETWORK_ERROR, toApiError } from "@/lib/api/errors";
+import { useCopy } from "@/lib/use-copy";
 import { CodeInput } from "./code-input";
 import { QrCode } from "./qr-code";
 
@@ -66,7 +67,7 @@ export function SignInFlow({
   const [code, setCode] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
   const [pending, setPending] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopy();
 
   function finish(result: StepResult) {
     if (result.step === "AUTHENTICATED") {
@@ -116,12 +117,6 @@ export function SignInFlow({
     setError(null);
     setCode("");
     setPassword("");
-  }
-
-  async function copySecret(secret: string) {
-    await navigator.clipboard?.writeText(secret).catch(() => undefined);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
   }
 
   if (stage.kind === "password") {
@@ -203,7 +198,7 @@ export function SignInFlow({
   if (stage.kind === "code") {
     return (
       <div className="space-y-6">
-        <div className="flex gap-3 rounded-md border border-rule bg-sunken/60 px-3.5 py-3 text-[0.8125rem] text-ink-soft">
+        <div className="flex gap-3 rounded-md border border-rule bg-sunken/60 px-3.5 py-3 text-sm text-ink-soft">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
           <p>Open your authenticator app and enter the code shown for CoreLedger.</p>
         </div>
@@ -215,8 +210,8 @@ export function SignInFlow({
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-[0.8125rem] font-medium text-ink">Set up two-factor sign-in</p>
-        <p className="mt-1 text-[0.8125rem] text-muted">
+        <p className="text-sm font-medium text-ink">Set up two-factor sign-in</p>
+        <p className="mt-1 text-sm text-muted">
           Staff accounts need a second step. Scan the code with an authenticator app (Google Authenticator,
           1Password, Microsoft Authenticator), then enter the 6 digits it shows.
         </p>
@@ -229,12 +224,10 @@ export function SignInFlow({
         />
         <div className="min-w-0 space-y-1.5 text-xs text-muted">
           <p>Can&apos;t scan? Enter this key instead:</p>
-          <p className="font-mono text-[0.8125rem] leading-relaxed break-all text-ink">
-            {groupSecret(stage.secret)}
-          </p>
+          <p className="font-mono text-sm leading-relaxed break-all text-ink">{groupSecret(stage.secret)}</p>
           <button
             type="button"
-            onClick={() => copySecret(stage.secret)}
+            onClick={() => copy(stage.secret)}
             className="inline-flex cursor-pointer items-center gap-1 font-medium text-brand hover:underline"
           >
             <Copy className="size-3.5" aria-hidden="true" />

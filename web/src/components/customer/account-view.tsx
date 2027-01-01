@@ -21,21 +21,18 @@ import { formatAccountNumber, formatDate, formatTime, humanize } from "@/lib/for
 import { useAccount, useAccounts, useActivity, useBalanceHistory, type ActivityFilters } from "@/lib/queries";
 import { partyName } from "@/lib/transactions";
 import { cn } from "@/lib/utils";
+import { useCopy } from "@/lib/use-copy";
 import { BalanceChart } from "./balance-chart";
 import { CashDialog } from "./cash-dialog";
 import { TransactionDialog } from "./transaction-dialog";
 
 function CopyNumber({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopy();
   return (
     <button
       type="button"
       className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-muted transition-colors hover:text-ink"
-      onClick={async () => {
-        await navigator.clipboard.writeText(value);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      }}
+      onClick={() => copy(value)}
       aria-label={`Copy account number ${formatAccountNumber(value)}`}
     >
       <AccountNumber value={value} />
@@ -87,7 +84,7 @@ function ActivityFilterBar({
           onChange={(event) => setText(event.target.value)}
           placeholder="Search by name or reference"
           aria-label="Search activity"
-          className="h-8 pl-9 text-[0.8125rem]"
+          className="h-8 pl-9 text-sm"
           maxLength={100}
         />
       </div>
@@ -104,7 +101,7 @@ function ActivityFilterBar({
           onChange={(event) =>
             onChange({ ...value, type: (event.target.value || undefined) as TransactionType | undefined })
           }
-          className="h-8 w-auto text-[0.8125rem]"
+          className="h-8 w-auto text-sm"
         >
           {TYPES.map((option) => (
             <option key={option.value} value={option.value}>
@@ -311,11 +308,7 @@ export function AccountView({ id }: { id: string }) {
   return (
     <>
       <PageHeader
-        eyebrow={
-          <Link href="/dashboard" className="hover:text-ink">
-            Overview
-          </Link>
-        }
+        back={{ href: "/dashboard", label: "Overview" }}
         title={
           <span className="flex items-center gap-3">
             {data.name}
